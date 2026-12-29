@@ -1,0 +1,20 @@
+// Reglas de seguridad de Firestore para Alaska.
+// Copiar y pegar en Firebase → Firestore Database → Reglas → Publicar.
+//
+// Qué permiten:
+// - Leer y escribir solo la colección "mesas" (nada más de la base).
+// - Cada mesa solo puede tener el campo "items" con cantidades.
+// - Cualquiera que tenga el enlace de la app puede usarla (no hay contraseña).
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /mesas/{mesa} {
+      allow read: if true;
+      allow delete: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['items'])
+                            && request.resource.data.items is map
+                            && request.resource.data.items.size() < 200;
+    }
+  }
+}

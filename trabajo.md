@@ -1,0 +1,169 @@
+# trabajo.md — Qué hay que hacer y cómo
+
+> Documento vivo. El agente lo lee al empezar cada sesión y lo actualiza al terminar cada tarea.
+
+Última actualización: 2026-12-29
+
+---
+
+## 1. La idea en una frase
+
+Una **libretita digital** para los mozos de Alaska: ver las mesas, anotar rápido lo que pide cada una y que la cuenta se vaya sumando sola.
+
+## 2. Contexto
+
+- Alaska es un resto bar chico y familiar: atienden el dueño, sus hermanos, su novia y amigos. Todo es informal.
+- Hoy los pedidos se anotan en papel. Esto lo reemplaza, **nada más**.
+- Por ahora los pedidos **no llegan a cocina**. El mozo anota y canta el pedido como siempre.
+- Se usa desde el **teléfono**, muchas veces con una sola mano y con apuro.
+- No lleva contraseña: el enlace se comparte solo con la gente del bar.
+- **Es una página web, no una app.** Se abre desde Safari o Chrome con un enlace. No pasa por el App Store ni por Google Play, así que no cuesta nada. Si querés, se puede poner un acceso directo en la pantalla de inicio del iPhone (Safari → Compartir → "Agregar a inicio"), que también es gratis.
+- **Las mesas se comparten:** todos los mozos ven las mismas mesas y cualquiera puede editar el pedido de cualquier mesa, porque a veces se cambian de mesa.
+
+## 3. Regla de oro: tiene que ser más rápido que escribir
+
+Si cargar un pedido tarda más que anotarlo en papel, nadie lo va a usar. Por eso:
+
+- Agregar un producto = **un toque**. Si se pide otro igual, se toca otra vez (o `+`).
+- Cero teclado para lo normal. Escribir es opcional y solo para notas ("sin hielo").
+- Botones grandes, letra grande, buen contraste (el bar puede estar oscuro).
+- Como mucho **2 toques** desde la lista de mesas hasta tener el primer producto cargado.
+- Nada de pantallas de confirmación salvo para cerrar o vaciar una mesa.
+
+## 4. Cómo se usa (paso a paso)
+
+1. **Pantalla de mesas**: se ven todas las mesas (1 a 5 por ahora) como botones grandes.
+   Cada una muestra si está libre u ocupada y el total que lleva.
+2. **Toco una mesa** → se abre su pedido.
+   - Arriba: el número de mesa y el **total** siempre visible.
+   - Abajo: la carta como botones, agrupada por categoría (bebidas, comidas, etc.).
+   - Toco un producto → se suma 1 al pedido y el total se actualiza al instante.
+3. **El pedido de la mesa** se ve como una lista: cantidad × producto, el subtotal, y `+` / `−` para corregir.
+4. **Volver** a la pantalla de mesas: un toque.
+5. **Cerrar mesa** (cuando se cobra): pide confirmación, muestra el total final y deja la mesa libre otra vez.
+
+## 5. Qué entra y qué no
+
+### Primera versión (lo mínimo para usarla en el bar)
+- [ ] Lista de mesas numeradas, con estado y total
+- [ ] Pedido por mesa: agregar con un toque, `+` / `−`, total automático
+- [ ] Carta agrupada por categoría con precios
+- [ ] Cerrar mesa con confirmación
+- [ ] **Mesas compartidas en vivo**: lo que carga un mozo lo ven los demás al instante y cualquiera puede editar cualquier mesa
+- [ ] Que **no se pierda nada** si se cierra el navegador, se apaga la pantalla o se corta el wifi un momento
+
+### Quizás después (no ahora)
+- Nota corta por producto ("sin cebolla")
+- Buscador en la carta, si llega a ser larga
+- Que el pedido llegue a cocina o barra
+- Dividir la cuenta
+- Historial o resumen de lo vendido en el día
+
+### No entra
+- Cobros o pagos dentro de la app
+- Usuarios y contraseñas
+- Web para clientes
+
+## 6. Datos que necesito
+
+| Dato | Estado | Cómo |
+|---|---|---|
+| Número de mesas | Provisorio: 1 a 5 | Confirmar cuántas son y si tienen nombre (ej.: "Barra 1", "Vereda") |
+| Carta con precios | Pendiente | Pasar una foto de la carta y Claude la carga |
+| Categorías de la carta | Pendiente | Salen de la foto de la carta |
+
+La carta se guarda en un archivo aparte (`js/carta.js`), así cambiar un precio es pedirle a Claude "cambiá el precio de X a Y".
+
+## 7. Decisiones técnicas
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Tecnología | HTML + CSS + JavaScript, sin framework | Simple, rápido y fácil de mantener con Claude |
+| Dónde se guardan los pedidos | En internet, en **Firebase** (servicio de Google, plan gratuito) | Todos los teléfonos ven las mismas mesas en vivo. El plan gratis alcanza de sobra para un bar chico y no pide tarjeta. Si se corta el wifi, sigue andando y sincroniza cuando vuelve. |
+| Dos mozos editando la misma mesa a la vez | Cada toque suma o resta de a 1 en el servidor, sin pisar lo del otro | Que no se pierdan productos cuando dos cargan al mismo tiempo |
+| App o web | **Solo web** (con acceso directo opcional en el inicio del teléfono) | Sin App Store, sin costo, anda en iPhone y Android |
+| Publicación | Netlify o GitHub Pages (gratis) | Sin costo ni mantenimiento |
+| Tamaño | Una sola página | Es una herramienta, no un sitio |
+| Moneda | Pesos, sin decimales: $ 1.500 | [Confirmar] |
+
+## 8. Plan de tareas
+
+Se marca con `[x]` al terminar.
+
+### Fase 1 — Prototipo con datos de ejemplo (en un solo teléfono)
+- [x] Pantalla de mesas (1 a 5)
+- [x] Pantalla de pedido con una carta de prueba
+- [x] Total automático y `+` / `−`
+- [x] Cerrar mesa
+- [ ] Probarlo en el teléfono: ¿es más rápido que el papel?
+
+_Estado 2026-12-29: prototipo armado (`index.html`, `css/styles.css`, `js/app.js`, `js/store.js`, `js/carta.js`). Probado en el navegador en tamaño celular: agregar, quitar, cuenta, cerrar mesa y recargar sin perder datos. Por ahora guarda en el teléfono; falta probarlo en un iPhone real._
+
+_Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la velocidad. Después se conecta._
+
+### Fase 1.5 — Mesas compartidas
+- [x] Crear el proyecto en Firebase (`alaska-mesas`, plan Spark gratis) con base Firestore y reglas publicadas
+- [x] Código listo para Firebase (`js/store.js`), con aviso en pantalla de modo prueba / sin conexión. Probado con un Firebase simulado.
+- [x] Pegar los datos de conexión en `js/firebase-config.js`
+- [x] Probado con dos pestañas: lo que carga una aparece en la otra, dos sumando a la vez no se pisan, restar y cerrar mesa se sincronizan. Las reglas rechazan datos que no sean mesas.
+- [ ] Probar con dos teléfonos reales (necesita la app publicada, Fase 3)
+- [ ] Probar cortando el wifi
+
+### Fase 2 — Datos reales
+- [ ] Cargar la carta real desde la foto
+- [ ] Ajustar mesas reales
+
+### Fase 3 — Publicación
+- [ ] Publicar y conseguir el enlace
+- [ ] Poner el acceso directo en la pantalla de inicio de los teléfonos (gratis, desde Safari o Chrome)
+- [ ] Probarlo en un turno real y anotar qué molesta
+
+## Cómo crear el proyecto en Firebase
+
+Es gratis y no pide tarjeta. Hacelo desde la computadora.
+
+1. Entrá a **console.firebase.google.com** con tu cuenta de Google.
+2. **Crear un proyecto** → nombre: `alaska-mesas` (o el que quieras).
+   - Google Analytics: **desactivalo** (no hace falta).
+3. En el menú de la izquierda: **Compilación → Firestore Database → Crear base de datos**.
+   - Ubicación: `southamerica-east1 (São Paulo)`, la más cercana. _(No se puede cambiar después.)_
+   - Modo: elegí **modo de producción**.
+4. Dentro de Firestore, pestaña **Reglas**: borrá todo, pegá el contenido de [firestore.rules](firestore.rules) y tocá **Publicar**.
+5. Volvé a la portada del proyecto (ícono de casita) → botón **`</>`** (agregar app web).
+   - Apodo: `alaska-web`. **No** marques Firebase Hosting.
+   - Te muestra un bloque `const firebaseConfig = { apiKey: ..., ... }`.
+6. Copiá ese bloque y pasáselo a Claude (o pegalo vos en `js/firebase-config.js` en lugar del `null`).
+   Estos datos no son secretos, se pueden pegar en el chat sin problema.
+
+Después de eso, Claude prueba con dos pestañas que lo que se carga en una aparezca en la otra.
+
+## 9. Cómo pedirle cambios a Claude
+
+```
+Qué quiero: (en una frase)
+Dónde: (pantalla de mesas / pedido / carta)
+Cómo sé que está bien: (qué tengo que ver)
+```
+
+Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesas. Está bien si de un vistazo distingo libres de ocupadas."
+
+## 10. Decisiones tomadas
+
+- 2026-12-29 — Se crean AGENTS.md, CLAUDE.md y trabajo.md como base del proyecto.
+- 2026-12-29 — Alaska es un resto bar; la app es interna, para que los mozos anoten pedidos por mesa.
+- 2026-12-29 — Reemplaza la libretita: no envía nada a cocina, solo anota y calcula la cuenta.
+- 2026-12-29 — La velocidad de carga es lo más importante (un toque por producto).
+- 2026-12-29 — Una sola página, sin contraseña, publicada gratis.
+- 2026-12-29 — Las mesas se comparten entre todos los mozos y cualquiera edita cualquier mesa → datos en Firebase (plan gratis).
+- 2026-12-29 — Es una web, no una app: nada de App Store ni costos de Apple.
+- 2026-12-29 — Diseño de la pantalla de pedido: la carta ocupa la pantalla, cada producto se agrega con un toque y muestra su cantidad y un `−`. La cuenta completa se abre desde la barra de abajo. Fondo oscuro para el bar.
+- 2026-12-29 — Firebase: una colección `mesas`, un documento por mesa con `items` (cantidades). Sumar = incremento atómico (anda sin conexión); restar = transacción para no quedar en negativo. Sin datos de Firebase, la app funciona en modo prueba local y lo avisa en pantalla.
+- 2026-12-29 — Firebase conectado: proyecto `alaska-mesas`, Firestore Standard, plan Spark (gratis).
+- 2026-12-29 — Estética tomada del logo: fondo negro, crema `#e5d8be`, letra vintage "Rye" solo en números de mesa y títulos; productos y precios en letra común para leer rápido. Mesa ocupada = tarjeta crema llena. Logo arriba en la pantalla de mesas e ícono para la pantalla de inicio del iPhone (`img/`).
+- 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
+
+## 11. Preguntas abiertas
+
+1. ¿Cuántas mesas son en realidad y cómo se llaman?
+2. ¿Los precios llevan decimales?
+3. Como no hay contraseña, cualquiera con el enlace puede tocar las mesas. ¿Alcanza con no compartirlo, o más adelante conviene un código simple del bar?

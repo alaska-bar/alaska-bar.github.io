@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0908">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Alaska">
+  <title>Alaska · Mesas</title>
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="img/icon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div class="status" id="status" hidden></div>
+
+  <!-- Pantalla 1: mesas -->
+  <section id="screen-tables" class="screen">
+    <header class="brand">
+      <h1><img src="img/logo.png" alt="Alaska Bar" width="600" height="366"></h1>
+      <p class="brand-sub" id="tables-summary"></p>
+    </header>
+    <main class="tables-grid" id="tables-grid"></main>
+  </section>
+
+  <!-- Pantalla 2: pedido de una mesa -->
+  <section id="screen-table" class="screen" hidden>
+    <header class="topbar">
+      <button class="back" id="btn-back" aria-label="Volver a las mesas">‹</button>
+      <h1 id="table-title">Mesa</h1>
+      <span class="topbar-total" id="table-total">$ 0</span>
+    </header>
+
+    <nav class="cats" id="cats" aria-label="Categorías"></nav>
+    <main class="products" id="products"></main>
+
+    <footer class="bottombar">
+      <button class="btn-bill" id="btn-bill">
+        <span id="bill-count">Sin productos</span>
+        <span class="btn-bill-total" id="bill-total">$ 0</span>
+      </button>
+    </footer>
+  </section>
+
+  <!-- Cuenta de la mesa (hoja que sube desde abajo) -->
+  <div class="sheet-backdrop" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <h2 id="sheet-title">Cuenta</h2>
+        <button class="sheet-close" id="btn-sheet-close" aria-label="Cerrar cuenta">✕</button>
+      </div>
+      <ul class="bill-list" id="bill-list"></ul>
+      <div class="bill-total-row">
+        <span>Total</span>
+        <strong id="sheet-total">$ 0</strong>
+      </div>
+      <button class="btn-close-table" id="btn-close-table">Cerrar mesa (cobrada)</button>
+    </div>
+  </div>
+
+  <!-- Confirmación -->
+  <div class="sheet-backdrop" id="confirm" hidden>
+    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
+      <p id="confirm-text"></p>
+      <div class="confirm-actions">
+        <button class="btn-secondary" id="btn-confirm-no">Cancelar</button>
+        <button class="btn-danger" id="btn-confirm-yes">Sí, cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/carta.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script>
+    // Firebase solo se descarga si hay datos de conexión
+    if (window.FIREBASE_CONFIG) {
+      document.write(
+        '<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"><\/script>' +
+        '<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"><\/script>'
+      );
+    }
+  </script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
