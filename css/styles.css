@@ -334,6 +334,7 @@ button {
   box-shadow: 0 6px 20px rgba(0, 0, 0, .5);
 }
 .btn-bill-total { font-size: 22px; font-weight: 800; }
+.btn-bill span { white-space: nowrap; }
 
 /* ---------- Cuenta ---------- */
 

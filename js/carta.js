@@ -3,13 +3,17 @@
 // Cada producto tiene un "id" que no hay que cambiar una vez que se usa en el bar.
 // "cocina: true" en una categoría = sus productos salen en la comanda para cocina.
 // Las categorías sin "cocina" (ej.: bebidas) las sirven los mozos desde la barra.
+// "detalle" = ingredientes según la carta (no se muestra en los botones).
+// "prefijo" = se antepone al nombre en la cuenta y la comanda ("Pizza Alaska"),
+//             para no confundir platos con nombres parecidos.
 
-// [PENDIENTE] Confirmar cuántas mesas son y cómo se llaman.
+// [PENDIENTE] Confirmar cuántas mesas son y cómo se llaman (ver croquis).
 window.MESAS = ["1", "2", "3", "4", "5"];
 
-// [PENDIENTE] CARTA DE EJEMPLO: reemplazar con la carta real (foto).
 window.CARTA = [
   {
+    // [PENDIENTE] BEBIDAS DE EJEMPLO: nombres y precios inventados.
+    // Reemplazar cuando esté la foto de la carta de bebidas.
     categoria: "Bebidas",
     productos: [
       { id: "agua", nombre: "Agua", precio: 1500 },
@@ -20,31 +24,62 @@ window.CARTA = [
       { id: "fernet", nombre: "Fernet", precio: 4500 },
     ],
   },
+
+  // ---------- Comidas: carta real (foto "Carta Comida", 2026-12-29) ----------
   {
-    categoria: "Comidas",
+    categoria: "Entradas",
     cocina: true,
     productos: [
-      { id: "hamburguesa", nombre: "Hamburguesa", precio: 9000 },
-      { id: "pizza", nombre: "Pizza", precio: 11000 },
-      { id: "milanesa", nombre: "Milanesa", precio: 10000 },
-      { id: "empanada", nombre: "Empanada", precio: 1800 },
+      { id: "papas-fritas", nombre: "Papas fritas", precio: 10000 },
+      { id: "papas-cheddar", nombre: "Papas c/ cheddar", precio: 14000 },
+      { id: "nachos", nombre: "Nachos", precio: 8000 },
+      { id: "nachos-guacamole", nombre: "Nachos c/ guacamole", precio: 12000 },
+      { id: "nachos-cheddar-bacon", nombre: "Nachos c/ cheddar, bacon y verdeo", precio: 12000 },
     ],
   },
   {
-    categoria: "Picadas",
+    categoria: "Hamburguesas",
     cocina: true,
+    prefijo: "Hamb.",
+    // Todas salen con fritas
     productos: [
-      { id: "papas", nombre: "Papas fritas", precio: 5500 },
-      { id: "rabas", nombre: "Rabas", precio: 9500 },
-      { id: "picada", nombre: "Picada", precio: 14000 },
+      { id: "burger-cheese", nombre: "Cheese", precio: 12000,
+        detalle: "Medallón de carne, cheddar, bacon. Con fritas." },
+      { id: "burger-dulce-pecado", nombre: "Dulce Pecado", precio: 13000,
+        detalle: "Medallón de carne, cheddar, panceta caramelizada con miel y reducción de malbec, pepinillos agridulces. Con fritas." },
+      { id: "burger-serrana", nombre: "La Serrana", precio: 14000,
+        detalle: "Medallón de carne, queso blanco, bacon, portobello, rúcula. Con fritas." },
+      { id: "burger-alaska-chicken", nombre: "Alaska Chicken", precio: 13000,
+        detalle: "Pollo frito, cebolla crispy, bacon, lechuga, tomate, salsa de la casa. Con fritas." },
+      { id: "burger-ranchera", nombre: "Ranchera", precio: 13000,
+        detalle: "Medallón de carne, cheddar, huevo, bacon, lechuga, tomate, salsa de la casa. Con fritas." },
     ],
   },
   {
-    categoria: "Postres",
+    categoria: "Pizzas",
     cocina: true,
+    prefijo: "Pizza",
+    // Estilo napolitano
     productos: [
-      { id: "flan", nombre: "Flan", precio: 4000 },
-      { id: "helado", nombre: "Helado", precio: 4500 },
+      { id: "pizza-muzza", nombre: "Muzza", precio: 13000,
+        detalle: "Salsa, muzza, orégano, aceitunas." },
+      { id: "pizza-napo", nombre: "Napo", precio: 14000,
+        detalle: "Salsa, muzza, tomate, ajo, orégano." },
+      { id: "pizza-ruculona", nombre: "La Ruculona", precio: 16000,
+        detalle: "Salsa, muzza, jamón cocido, rúcula, parmesano." },
+      { id: "pizza-alaska", nombre: "Alaska", precio: 15000,
+        detalle: "Salsa, muzza, panceta crocante, miel picante." },
+    ],
+  },
+  {
+    categoria: "Lomitos",
+    cocina: true,
+    prefijo: "Lomito",
+    productos: [
+      { id: "lomito-americano", nombre: "Americano", precio: 13500,
+        detalle: "Carne, cheddar, bacon, barbacoa, huevo." },
+      { id: "lomito-criollo", nombre: "Criollo", precio: 13500,
+        detalle: "Carne, jamón, queso, lechuga, tomate, huevo, mayo casera." },
     ],
   },
 ];

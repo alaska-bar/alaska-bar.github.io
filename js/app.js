@@ -4,7 +4,14 @@
   // Índice de productos por id, con su categoría
   const PRODUCTS = {};
   CARTA.forEach((cat) =>
-    cat.productos.forEach((p) => (PRODUCTS[p.id] = Object.assign({ cocina: !!cat.cocina }, p)))
+    cat.productos.forEach(
+      (p) =>
+        (PRODUCTS[p.id] = Object.assign(
+          // largo: nombre para la cuenta, la comanda y la caja ("Pizza Alaska")
+          { cocina: !!cat.cocina, largo: cat.prefijo ? cat.prefijo + " " + p.nombre : p.nombre },
+          p
+        ))
+    )
   );
   const KITCHEN = Object.keys(PRODUCTS).filter((id) => PRODUCTS[id].cocina);
 
@@ -176,9 +183,7 @@
     $("table-title").textContent = "Mesa " + current;
     $("table-total").textContent = money(total);
     $("bill-total").textContent = money(total);
-    $("bill-count").textContent = count
-      ? `Ver cuenta · ${count} ${count === 1 ? "producto" : "productos"}`
-      : "Sin productos";
+    $("bill-count").textContent = count ? `Cuenta (${count})` : "Cuenta";
 
     document.querySelectorAll(".prod").forEach((b) => {
       const q = items[b.dataset.id] || 0;
@@ -210,14 +215,15 @@
       cat.productos.forEach((p) => {
         const q = items[p.id];
         if (!q) return;
+        const name = PRODUCTS[p.id].largo;
         const li = document.createElement("li");
         li.className = "bill-item";
         li.innerHTML =
-          `<span class="line">${p.nombre}</span>` +
+          `<span class="line">${name}</span>` +
           `<span class="ctrls">` +
-          `<button aria-label="Quitar uno de ${p.nombre}">−</button>` +
+          `<button aria-label="Quitar uno de ${name}">−</button>` +
           `<span class="n">${q}</span>` +
-          `<button aria-label="Agregar uno de ${p.nombre}">+</button>` +
+          `<button aria-label="Agregar uno de ${name}">+</button>` +
           `</span>` +
           `<span class="sub">${q} × ${money(p.precio)} = ${money(q * p.precio)}</span>`;
         const [minus, plus] = li.querySelectorAll("button");
@@ -236,7 +242,7 @@
   function renderComanda() {
     const { nuevos, cancelar, enCocina, pending } = comandaOf(current);
     const line = (x, cls) =>
-      `<li class="${cls}"><span class="c-n">${x.n} ×</span> <span>${x.p.nombre}</span></li>`;
+      `<li class="${cls}"><span class="c-n">${x.n} ×</span> <span>${x.p.largo}</span></li>`;
     let html = "";
     if (nuevos.length) {
       html += `<h3 class="c-title">Pasar a cocina</h3><ul class="c-list">${nuevos
@@ -297,7 +303,7 @@
           .filter((id) => PRODUCTS[id])
           .map((id) => ({
             id,
-            nombre: PRODUCTS[id].nombre,
+            nombre: PRODUCTS[id].largo,
             precio: PRODUCTS[id].precio,
             qty: items[id],
           })),

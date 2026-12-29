@@ -73,8 +73,8 @@ Si cargar un pedido tarda más que anotarlo en papel, nadie lo va a usar. Por es
 | Forma de las mesas | **Todas rectangulares** (no hay redondas) | Confirmado |
 | Croquis del salón | Pendiente | Las mesas **no tienen número en el local**: el croquis sirve para asignarles un número o nombre y que los mozos sepan cuál es cuál. Opciones: (A) el plano es la pantalla de mesas, (B) grilla + botón "Ver plano", (C) mesas con nombre por ubicación (ej.: "Ventana 1", "Vereda 2"). |
 | Número de mesas | Provisorio: 1 a 5 | Confirmar cuántas son y si tienen nombre (ej.: "Barra 1", "Vereda") |
-| Carta con precios | Pendiente | Pasar una foto de la carta y Claude la carga |
-| Categorías de la carta | Pendiente | Salen de la foto de la carta |
+| Carta con precios | **Comidas cargadas** (foto `Carta Comida.png`). Bebidas: pendiente | Pasar la foto de la carta de bebidas |
+| Categorías de la carta | Entradas, Hamburguesas (salen con fritas), Pizzas (estilo napolitano), Lomitos. Bebidas: pendiente | Salen de las fotos de la carta |
 
 La carta se guarda en un archivo aparte (`js/carta.js`), así cambiar un precio es pedirle a Claude "cambiá el precio de X a Y".
 
@@ -114,7 +114,8 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 - [ ] Probar cortando el wifi
 
 ### Fase 2 — Datos reales
-- [ ] Cargar la carta real desde la foto
+- [x] Cargar la carta de comidas (16 platos, 2026-12-29)
+- [ ] Cargar la carta de bebidas (hoy hay bebidas de ejemplo con precios inventados)
 - [ ] Ajustar mesas reales
 
 ### Fase 2.5 — Caja y comanda
@@ -177,6 +178,7 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-29 — La pantalla de mesas va a ser un **plano del salón** (opción A): se toca la mesa donde está. El local es ancho, así que el plano será esquemático (no a escala) y se gira o se divide en zonas para que entre en el celular sin zoom. Se define al tener el croquis.
 - 2026-12-29 — Caja: cada cobro se guarda en la colección `ventas` con su jornada (de 7:00 a 7:00), forma de pago, total y detalle con precios del momento. Reinicio solo automático a las 7:00. La caja la ve cualquiera con el link. Los cobros no se pueden editar ni borrar (reglas).
 - 2026-12-29 — Comanda: cada mesa guarda `cocina` (lo ya pasado). Solo categorías con `cocina: true`; las bebidas no van. Pensado para sumar después una pantalla para cocina.
+- 2026-12-29 — En la cuenta, la comanda y la caja los platos llevan el nombre completo ("Pizza Alaska", "Hamb. Alaska Chicken", "Lomito Americano") para no confundir nombres parecidos. En los botones va el nombre corto, porque la categoría ya da el contexto.
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas
