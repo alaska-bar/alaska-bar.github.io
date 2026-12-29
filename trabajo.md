@@ -1,6 +1,6 @@
 # trabajo.md — Qué hay que hacer y cómo
 
-**App publicada:** https://pilucachus.github.io/Alaska-Bar/ · **Código:** https://github.com/PiluCachus/Alaska-Bar
+**App publicada:** https://alaska-bar.github.io · **Código:** https://github.com/alaska-bar/alaska-bar.github.io
 
 > Documento vivo. El agente lo lee al empezar cada sesión y lo actualiza al terminar cada tarea.
 
@@ -116,7 +116,7 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 - [ ] Ajustar mesas reales
 
 ### Fase 3 — Publicación
-- [x] Publicar y conseguir el enlace → https://pilucachus.github.io/Alaska-Bar/ (GitHub Pages, rama `main`)
+- [x] Publicar y conseguir el enlace → https://alaska-bar.github.io (GitHub Pages, rama `main`)
 - [ ] Poner el acceso directo en la pantalla de inicio de los teléfonos (gratis, desde Safari o Chrome)
 - [ ] Probarlo en un turno real y anotar qué molesta
 
@@ -163,6 +163,7 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-29 — Firebase conectado: proyecto `alaska-mesas`, Firestore Standard, plan Spark (gratis).
 - 2026-12-29 — Estética tomada del logo: fondo negro, crema `#e5d8be`, letra vintage "Rye" solo en números de mesa y títulos; productos y precios en letra común para leer rápido. Mesa ocupada = tarjeta crema llena. Logo arriba en la pantalla de mesas e ícono para la pantalla de inicio del iPhone (`img/`).
 - 2026-12-29 — Publicada en GitHub Pages (repo público `PiluCachus/Alaska-Bar`, README con todos los derechos reservados). Commits con el email privado de GitHub.
+- 2026-12-29 — Link más lindo: se creó la organización de GitHub `alaska-bar` (gratis; `alaskabar` estaba ocupado) y el repo pasó a `alaska-bar/alaska-bar.github.io`. El link viejo `pilucachus.github.io/Alaska-Bar` ya no funciona.
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas
