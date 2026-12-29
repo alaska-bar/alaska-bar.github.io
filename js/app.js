@@ -1,17 +1,47 @@
 (function () {
   const $ = (id) => document.getElementById(id);
 
-  // Índice de productos por id
+  // Índice de productos por id, con su categoría
   const PRODUCTS = {};
-  CARTA.forEach((cat) => cat.productos.forEach((p) => (PRODUCTS[p.id] = p)));
+  CARTA.forEach((cat) =>
+    cat.productos.forEach((p) => (PRODUCTS[p.id] = Object.assign({ cocina: !!cat.cocina }, p)))
+  );
+  const KITCHEN = Object.keys(PRODUCTS).filter((id) => PRODUCTS[id].cocina);
 
   const money = (n) => "$ " + Math.round(n).toLocaleString("es-AR");
+  const METODOS = { efectivo: "Efectivo", transferencia: "Transferencia", tarjeta: "Tarjeta" };
 
   let state = {};
+  let sales = [];
   let current = null; // mesa abierta en pantalla
+
+  // ---------- Jornada: va de 7:00 a 7:00 ----------
+
+  const DAY_START_HOUR = 7;
+
+  function jornadaKey(now) {
+    const d = new Date(now - DAY_START_HOUR * 3600 * 1000);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
+  function jornadaLabel(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return new Intl.DateTimeFormat("es-AR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    }).format(new Date(y, m - 1, d));
+  }
+
+  // ---------- Cálculos de una mesa ----------
 
   function itemsOf(table) {
     return (state[table] && state[table].items) || {};
+  }
+
+  function cocinaOf(table) {
+    return (state[table] && state[table].cocina) || {};
   }
 
   function totalOf(table) {
@@ -23,8 +53,26 @@
   }
 
   function countOf(table) {
+    return Object.values(itemsOf(table)).reduce((a, b) => a + b, 0);
+  }
+
+  // Diferencia entre lo pedido y lo pasado a cocina, solo platos de cocina.
+  // > 0: hay que pasarlo · < 0: hay que avisar que se cancela
+  function comandaOf(table) {
     const items = itemsOf(table);
-    return Object.values(items).reduce((a, b) => a + b, 0);
+    const sent = cocinaOf(table);
+    const nuevos = [];
+    const cancelar = [];
+    const enCocina = [];
+    KITCHEN.forEach((id) => {
+      const q = items[id] || 0;
+      const s = sent[id] || 0;
+      if (q > s) nuevos.push({ p: PRODUCTS[id], n: q - s });
+      if (q < s) cancelar.push({ p: PRODUCTS[id], n: s - q });
+      if (Math.min(q, s) > 0) enCocina.push({ p: PRODUCTS[id], n: Math.min(q, s) });
+    });
+    const pending = nuevos.reduce((a, x) => a + x.n, 0) + cancelar.reduce((a, x) => a + x.n, 0);
+    return { nuevos, cancelar, enCocina, pending };
   }
 
   // ---------- Pantalla de mesas ----------
@@ -35,14 +83,20 @@
     let busy = 0;
     MESAS.forEach((m) => {
       const total = totalOf(m);
-      if (countOf(m)) busy++;
+      const has = countOf(m) > 0;
+      if (has) busy++;
+      const pending = comandaOf(m).pending;
       const b = document.createElement("button");
-      b.className = "table-btn" + (countOf(m) ? " busy" : "");
+      b.className = "table-btn" + (has ? " busy" : "");
       b.innerHTML =
         `<span class="label">Mesa</span>` +
         `<span class="num">${m}</span>` +
-        `<span class="state">${countOf(m) ? money(total) : "Libre"}</span>`;
-      b.setAttribute("aria-label", `Mesa ${m}, ${countOf(m) ? money(total) : "libre"}`);
+        `<span class="state">${has ? money(total) : "Libre"}</span>` +
+        (pending ? `<span class="table-flag">Comanda sin pasar</span>` : "");
+      b.setAttribute(
+        "aria-label",
+        `Mesa ${m}, ${has ? money(total) : "libre"}${pending ? ", comanda sin pasar" : ""}`
+      );
       b.onclick = () => openTable(m);
       grid.appendChild(b);
     });
@@ -134,7 +188,13 @@
       b.querySelector(".minus").hidden = !q;
     });
 
+    const { pending } = comandaOf(current);
+    $("comanda-badge").hidden = !pending;
+    $("comanda-badge").textContent = pending;
+    $("btn-comanda").classList.toggle("pending", pending > 0);
+
     if (!$("sheet").hidden) renderBill();
+    if (!$("comanda").hidden) renderComanda();
   }
 
   function renderBill() {
@@ -171,27 +231,190 @@
     $("btn-close-table").disabled = !ids.length;
   }
 
+  // ---------- Comanda ----------
+
+  function renderComanda() {
+    const { nuevos, cancelar, enCocina, pending } = comandaOf(current);
+    const line = (x, cls) =>
+      `<li class="${cls}"><span class="c-n">${x.n} ×</span> <span>${x.p.nombre}</span></li>`;
+    let html = "";
+    if (nuevos.length) {
+      html += `<h3 class="c-title">Pasar a cocina</h3><ul class="c-list">${nuevos
+        .map((x) => line(x, "c-new"))
+        .join("")}</ul>`;
+    }
+    if (cancelar.length) {
+      html += `<h3 class="c-title c-warn">Avisar que se cancela</h3><ul class="c-list">${cancelar
+        .map((x) => line(x, "c-cancel"))
+        .join("")}</ul>`;
+    }
+    if (!pending) {
+      html += `<p class="bill-empty">${
+        enCocina.length ? "Todo lo de cocina ya está pasado." : "La mesa no pidió nada de cocina."
+      }</p>`;
+    }
+    if (enCocina.length) {
+      html += `<h3 class="c-title c-muted">Ya en cocina</h3><ul class="c-list">${enCocina
+        .map((x) => line(x, "c-done"))
+        .join("")}</ul>`;
+    }
+    $("comanda-title").textContent = "Comanda · Mesa " + current;
+    $("comanda-body").innerHTML = html;
+    $("btn-sent").hidden = !pending;
+  }
+
+  $("btn-comanda").onclick = () => {
+    renderComanda();
+    $("comanda").hidden = false;
+  };
+  $("btn-comanda-close").onclick = () => ($("comanda").hidden = true);
+  $("comanda").onclick = (e) => {
+    if (e.target === $("comanda")) $("comanda").hidden = true;
+  };
+  $("btn-sent").onclick = () => {
+    const { nuevos, cancelar } = comandaOf(current);
+    store.markSent(current, nuevos.concat(cancelar).map((x) => x.p.id));
+    $("comanda").hidden = true;
+  };
+
+  // ---------- Cobrar ----------
+
+  $("btn-close-table").onclick = () => {
+    $("confirm-text").innerHTML =
+      `Mesa ${current} · <strong>${money(totalOf(current))}</strong><br>¿Cómo pagó?`;
+    $("confirm").hidden = false;
+  };
+  $("btn-confirm-no").onclick = () => ($("confirm").hidden = true);
+  document.querySelectorAll(".btn-pay").forEach((b) => {
+    b.onclick = () => {
+      const items = itemsOf(current);
+      const venta = {
+        jornada: jornadaKey(Date.now()),
+        metodo: b.dataset.metodo,
+        total: totalOf(current),
+        hora: Date.now(),
+        items: Object.keys(items)
+          .filter((id) => PRODUCTS[id])
+          .map((id) => ({
+            id,
+            nombre: PRODUCTS[id].nombre,
+            precio: PRODUCTS[id].precio,
+            qty: items[id],
+          })),
+      };
+      store.closeTable(current, venta);
+      $("confirm").hidden = true;
+      history.back();
+    };
+  });
+
+  // ---------- Caja del día ----------
+
+  let jornada = null;
+  let unsubscribeSales = null;
+
+  function watchJornada() {
+    const key = jornadaKey(Date.now());
+    if (key === jornada) return;
+    jornada = key;
+    if (unsubscribeSales) unsubscribeSales();
+    unsubscribeSales = store.subscribeSales(jornada, (v) => {
+      sales = v.sort((a, b) => (b.hora || 0) - (a.hora || 0));
+      renderCaja();
+    });
+  }
+  setInterval(watchJornada, 60 * 1000);
+
+  function renderCaja() {
+    const total = sales.reduce((a, v) => a + (v.total || 0), 0);
+    $("caja-btn-total").textContent = money(total);
+    $("caja-day").textContent = jornada ? "Jornada del " + jornadaLabel(jornada) : "";
+    $("caja-total").textContent = money(total);
+    $("caja-count").textContent = sales.length
+      ? `${sales.length} ${sales.length === 1 ? "mesa cobrada" : "mesas cobradas"}`
+      : "Todavía no se cobró ninguna mesa";
+
+    $("caja-methods").innerHTML = Object.keys(METODOS)
+      .map((m) => {
+        const vs = sales.filter((v) => v.metodo === m);
+        const t = vs.reduce((a, v) => a + (v.total || 0), 0);
+        return (
+          `<li><span>${METODOS[m]}</span>` +
+          `<span class="m-count">${vs.length}</span>` +
+          `<strong>${money(t)}</strong></li>`
+        );
+      })
+      .join("");
+
+    const abiertas = MESAS.filter((m) => countOf(m) > 0);
+    const sinCobrar = abiertas.reduce((a, m) => a + totalOf(m), 0);
+    $("caja-open").hidden = !abiertas.length;
+    $("caja-open").textContent = abiertas.length
+      ? `Falta cobrar ${money(sinCobrar)} de ${abiertas.length} ${
+          abiertas.length === 1 ? "mesa abierta" : "mesas abiertas"
+        }`
+      : "";
+
+    const hora = new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    $("caja-list").innerHTML = sales.length
+      ? sales
+          .map(
+            (v) =>
+              `<li><span class="s-time">${hora.format(v.hora || 0)}</span>` +
+              `<span class="s-mesa">Mesa ${v.mesa}</span>` +
+              `<span class="s-met">${METODOS[v.metodo] || v.metodo}</span>` +
+              `<strong>${money(v.total || 0)}</strong></li>`
+          )
+          .join("")
+      : `<li class="bill-empty">Sin cobros todavía.</li>`;
+  }
+
   // ---------- Navegación ----------
+
+  function show(screen) {
+    ["screen-tables", "screen-table", "screen-caja"].forEach((id) => ($(id).hidden = id !== screen));
+    window.scrollTo(0, 0);
+  }
 
   function openTable(m, fromHistory) {
     current = m;
-    $("screen-tables").hidden = true;
-    $("screen-table").hidden = false;
-    window.scrollTo(0, 0);
+    show("screen-table");
     renderTable();
     if (!fromHistory) history.pushState({ table: m }, "");
+  }
+
+  function openCaja(fromHistory) {
+    current = null;
+    show("screen-caja");
+    renderCaja();
+    if (!fromHistory) history.pushState({ caja: true }, "");
   }
 
   function showTables() {
     current = null;
     $("sheet").hidden = true;
-    $("screen-table").hidden = true;
-    $("screen-tables").hidden = false;
+    $("comanda").hidden = true;
+    $("confirm").hidden = true;
+    show("screen-tables");
     renderTables();
   }
 
+  function route() {
+    const s = history.state || {};
+    if (s.table && MESAS.includes(s.table)) openTable(s.table, true);
+    else if (s.caja) openCaja(true);
+    else showTables();
+  }
+
   $("btn-back").onclick = () => history.back();
-  window.addEventListener("popstate", showTables);
+  $("btn-caja-back").onclick = () => history.back();
+  $("btn-caja").onclick = () => openCaja();
+  window.addEventListener("popstate", () => {
+    $("sheet").hidden = true;
+    $("comanda").hidden = true;
+    $("confirm").hidden = true;
+    route();
+  });
 
   $("btn-bill").onclick = () => {
     renderBill();
@@ -200,18 +423,6 @@
   $("btn-sheet-close").onclick = () => ($("sheet").hidden = true);
   $("sheet").onclick = (e) => {
     if (e.target === $("sheet")) $("sheet").hidden = true;
-  };
-
-  $("btn-close-table").onclick = () => {
-    $("confirm-text").textContent =
-      `¿Cerrar la mesa ${current}? Total: ${money(totalOf(current))}. Se borra el pedido.`;
-    $("confirm").hidden = false;
-  };
-  $("btn-confirm-no").onclick = () => ($("confirm").hidden = true);
-  $("btn-confirm-yes").onclick = () => {
-    store.closeTable(current);
-    $("confirm").hidden = true;
-    history.back();
   };
 
   // ---------- Aviso de conexión ----------
@@ -241,15 +452,12 @@
   // ---------- Inicio ----------
 
   buildProducts();
-
-  // Si se recargó la página estando dentro de una mesa, seguir en esa mesa
-  const saved = history.state && history.state.table;
-  if (saved && MESAS.includes(saved)) current = saved;
-
   store.subscribe((s) => {
     state = s;
     if (current) renderTable();
+    else if (!$("screen-caja").hidden) renderCaja();
     else renderTables();
   });
-  if (current) openTable(current, true);
+  watchJornada();
+  route();
 })();

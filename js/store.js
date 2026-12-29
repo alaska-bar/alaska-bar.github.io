@@ -1,17 +1,22 @@
-// Dónde se guardan los pedidos.
+// Dónde se guardan los pedidos y las ventas.
 //
 // - Si js/firebase-config.js tiene los datos de Firebase → se guardan en internet
-//   y todos los teléfonos ven las mismas mesas en vivo.
+//   y todos los teléfonos ven lo mismo en vivo.
 // - Si no → se guardan solo en este teléfono (modo local).
 //
 // Las dos versiones ofrecen las mismas funciones:
-//   store.mode                 → "firebase" o "local"
-//   store.subscribe(fn)        → llama fn(estado) cada vez que algo cambia
-//   store.add(mesa, id, delta) → suma o resta unidades de un producto (+1 / -1)
-//   store.closeTable(mesa)     → vacía la mesa
+//   store.mode                          → "firebase", "local" o "local-fallback"
+//   store.subscribe(fn)                 → fn(mesas) cada vez que cambian las mesas
+//   store.add(mesa, id, delta)          → suma o resta unidades de un producto (+1 / -1)
+//   store.markSent(mesa, ids)           → marca esos productos como ya pasados a cocina
+//   store.closeTable(mesa, venta)       → registra la venta y deja la mesa libre
+//   store.subscribeSales(jornada, fn)   → fn(ventas) de esa jornada, en vivo
 //
-// Estado: { "1": { items: { "pizza": 2, "agua": 1 } }, ... }
-// Solo se guardan cantidades; los precios salen siempre de carta.js.
+// Mesas: { "1": { items: { "pizza": 2 }, cocina: { "pizza": 1 } }, ... }
+//   items  = lo que pidió la mesa
+//   cocina = cuántas unidades de cada plato ya se pasaron a cocina
+// Venta: { jornada: "2026-12-29", mesa: "1", metodo: "efectivo", total: 22000,
+//          items: [{ id, nombre, precio, qty }], hora: 1735430000000 }
 
 (function () {
   const cfg = window.FIREBASE_CONFIG;
@@ -19,6 +24,14 @@
   window.store = hasFirebase ? firebaseStore(cfg) : localStore();
   // Había datos de Firebase pero no se pudo descargar (sin internet al abrir)
   if (cfg && !hasFirebase) window.store.mode = "local-fallback";
+
+  function clean(map) {
+    const out = {};
+    Object.keys(map || {}).forEach((id) => {
+      if (map[id] > 0) out[id] = map[id];
+    });
+    return out;
+  }
 
   // ---------- Firebase (compartido) ----------
 
@@ -28,24 +41,27 @@
     // Guarda una copia en el teléfono: sigue andando si se corta el wifi
     db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
 
-    const col = db.collection("mesas");
+    const mesas = db.collection("mesas");
+    const ventas = db.collection("ventas");
     const FV = firebase.firestore.FieldValue;
+    let last = {}; // última copia conocida de las mesas
 
     return {
       mode: "firebase",
 
       subscribe(fn) {
-        col.onSnapshot(
+        mesas.onSnapshot(
           (snap) => {
             const state = {};
             snap.forEach((doc) => {
-              const items = {};
-              const raw = (doc.data() && doc.data().items) || {};
-              Object.keys(raw).forEach((id) => {
-                if (raw[id] > 0) items[id] = raw[id];
-              });
-              if (Object.keys(items).length) state[doc.id] = { items };
+              const d = doc.data() || {};
+              const items = clean(d.items);
+              const cocina = clean(d.cocina);
+              if (Object.keys(items).length || Object.keys(cocina).length) {
+                state[doc.id] = { items, cocina };
+              }
             });
+            last = state;
             fn(state);
           },
           (err) => console.error("Firebase:", err)
@@ -55,7 +71,7 @@
       // Sumar: incremento atómico. Si dos mozos tocan a la vez, se suman los dos.
       // Funciona sin conexión y se sincroniza al volver.
       add(table, productId, delta) {
-        const ref = col.doc(table);
+        const ref = mesas.doc(table);
         if (delta > 0) {
           ref.set({ items: { [productId]: FV.increment(delta) } }, { merge: true });
           return;
@@ -64,19 +80,59 @@
         db.runTransaction(async (tx) => {
           const doc = await tx.get(ref);
           const qty = (doc.exists && doc.data().items && doc.data().items[productId]) || 0;
-          if (qty <= 1) {
-            tx.set(ref, { items: { [productId]: FV.delete() } }, { merge: true });
-          } else {
-            tx.set(ref, { items: { [productId]: qty - 1 } }, { merge: true });
-          }
+          const next = qty <= 1 ? FV.delete() : qty - 1;
+          tx.set(ref, { items: { [productId]: next } }, { merge: true });
         }).catch(() => {
           // Sin conexión: se resta igual; se ve como 0 si llegara a quedar negativo
           ref.set({ items: { [productId]: FV.increment(delta) } }, { merge: true });
         });
       },
 
-      closeTable(table) {
-        col.doc(table).delete();
+      // Lo pasado a cocina queda igual a lo pedido en ese momento
+      markSent(table, ids) {
+        const ref = mesas.doc(table);
+        const patch = (items) => {
+          const cocina = {};
+          ids.forEach((id) => (cocina[id] = items[id] > 0 ? items[id] : FV.delete()));
+          return { cocina };
+        };
+        db.runTransaction(async (tx) => {
+          const doc = await tx.get(ref);
+          tx.set(ref, patch((doc.exists && doc.data().items) || {}), { merge: true });
+        }).catch(() => {
+          const items = (last[table] && last[table].items) || {};
+          ref.set(patch(items), { merge: true });
+        });
+      },
+
+      // Registra la venta y libera la mesa en un solo paso.
+      // Si otro mozo ya la cerró, no se registra dos veces.
+      closeTable(table, venta) {
+        const ref = mesas.doc(table);
+        const ventaRef = ventas.doc();
+        const data = Object.assign({}, venta, { mesa: table });
+        return db
+          .runTransaction(async (tx) => {
+            const doc = await tx.get(ref);
+            if (!doc.exists) throw new Error("ya-cerrada");
+            tx.set(ventaRef, data);
+            tx.delete(ref);
+          })
+          .catch((err) => {
+            if (err && err.message === "ya-cerrada") return;
+            // Sin conexión: se guarda igual y se sincroniza al volver
+            const batch = db.batch();
+            batch.set(ventaRef, data);
+            batch.delete(ref);
+            return batch.commit();
+          });
+      },
+
+      subscribeSales(jornada, fn) {
+        return ventas.where("jornada", "==", jornada).onSnapshot(
+          (snap) => fn(snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))),
+          (err) => console.error("Firebase:", err)
+        );
       },
     };
   }
@@ -85,54 +141,80 @@
 
   function localStore() {
     const KEY = "alaska.mesas.v1";
+    const SALES = "alaska.ventas.v1";
     const listeners = [];
+    const salesListeners = [];
 
-    function read() {
+    function read(key, empty) {
       try {
-        return JSON.parse(localStorage.getItem(KEY)) || {};
+        return JSON.parse(localStorage.getItem(key)) || empty;
       } catch {
-        return {};
+        return empty;
       }
     }
 
     function write(state) {
       localStorage.setItem(KEY, JSON.stringify(state));
-      emit(state);
+      listeners.forEach((fn) => fn(state));
     }
 
-    function emit(state) {
-      listeners.forEach((fn) => fn(state));
+    function emitSales() {
+      const all = read(SALES, []);
+      salesListeners.forEach((l) => l.fn(all.filter((v) => v.jornada === l.jornada)));
     }
 
     // Otra pestaña del mismo navegador cambió algo
     window.addEventListener("storage", (e) => {
-      if (e.key === KEY) emit(read());
+      if (e.key === KEY) listeners.forEach((fn) => fn(read(KEY, {})));
+      if (e.key === SALES) emitSales();
     });
+
+    function update(table, fn) {
+      const state = read(KEY, {});
+      const t = state[table] || { items: {}, cocina: {} };
+      t.items = t.items || {};
+      t.cocina = t.cocina || {};
+      fn(t);
+      t.items = clean(t.items);
+      t.cocina = clean(t.cocina);
+      if (Object.keys(t.items).length || Object.keys(t.cocina).length) state[table] = t;
+      else delete state[table];
+      write(state);
+    }
 
     return {
       mode: "local",
 
       subscribe(fn) {
         listeners.push(fn);
-        fn(read());
+        fn(read(KEY, {}));
       },
 
       add(table, productId, delta) {
-        const state = read();
-        const t = state[table] || { items: {} };
-        const qty = (t.items[productId] || 0) + delta;
-        if (qty > 0) t.items[productId] = qty;
-        else delete t.items[productId];
-
-        if (Object.keys(t.items).length) state[table] = t;
-        else delete state[table];
-        write(state);
+        update(table, (t) => (t.items[productId] = (t.items[productId] || 0) + delta));
       },
 
-      closeTable(table) {
-        const state = read();
+      markSent(table, ids) {
+        update(table, (t) => ids.forEach((id) => (t.cocina[id] = t.items[id] || 0)));
+      },
+
+      closeTable(table, venta) {
+        const state = read(KEY, {});
+        if (!state[table]) return Promise.resolve();
+        const all = read(SALES, []);
+        all.push(Object.assign({ id: String(Date.now()) }, venta, { mesa: table }));
+        localStorage.setItem(SALES, JSON.stringify(all));
         delete state[table];
         write(state);
+        emitSales();
+        return Promise.resolve();
+      },
+
+      subscribeSales(jornada, fn) {
+        const l = { jornada, fn };
+        salesListeners.push(l);
+        emitSales();
+        return () => salesListeners.splice(salesListeners.indexOf(l), 1);
       },
     };
   }

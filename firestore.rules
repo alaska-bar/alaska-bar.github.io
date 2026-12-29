@@ -2,19 +2,37 @@
 // Copiar y pegar en Firebase → Firestore Database → Reglas → Publicar.
 //
 // Qué permiten:
-// - Leer y escribir solo la colección "mesas" (nada más de la base).
-// - Cada mesa solo puede tener el campo "items" con cantidades.
+// - "mesas": leer y escribir; cada mesa solo tiene "items" (lo pedido)
+//   y "cocina" (lo ya pasado a cocina), con cantidades.
+// - "ventas": leer y registrar cobros nuevos. Un cobro registrado
+//   no se puede modificar ni borrar desde la app.
+// - Nada más de la base.
 // - Cualquiera que tenga el enlace de la app puede usarla (no hay contraseña).
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
     match /mesas/{mesa} {
       allow read: if true;
       allow delete: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(['items'])
-                            && request.resource.data.items is map
-                            && request.resource.data.items.size() < 200;
+      allow create, update: if request.resource.data.keys().hasOnly(['items', 'cocina'])
+                            && (!('items' in request.resource.data) || request.resource.data.items is map)
+                            && (!('cocina' in request.resource.data) || request.resource.data.cocina is map)
+                            && request.resource.data.size() <= 2;
+    }
+
+    match /ventas/{venta} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['jornada', 'mesa', 'metodo', 'total', 'hora', 'items'])
+                    && request.resource.data.jornada is string
+                    && request.resource.data.mesa is string
+                    && request.resource.data.metodo in ['efectivo', 'transferencia', 'tarjeta']
+                    && request.resource.data.total is int
+                    && request.resource.data.total >= 0
+                    && request.resource.data.items is list
+                    && request.resource.data.items.size() < 200;
+      allow update, delete: if false;
     }
   }
 }

@@ -1,6 +1,8 @@
 // Mesas y carta de Alaska.
 // Para cambiar un precio, editá solo el número (en pesos, sin puntos ni decimales).
 // Cada producto tiene un "id" que no hay que cambiar una vez que se usa en el bar.
+// "cocina: true" en una categoría = sus productos salen en la comanda para cocina.
+// Las categorías sin "cocina" (ej.: bebidas) las sirven los mozos desde la barra.
 
 // [PENDIENTE] Confirmar cuántas mesas son y cómo se llaman.
 window.MESAS = ["1", "2", "3", "4", "5"];
@@ -20,6 +22,7 @@ window.CARTA = [
   },
   {
     categoria: "Comidas",
+    cocina: true,
     productos: [
       { id: "hamburguesa", nombre: "Hamburguesa", precio: 9000 },
       { id: "pizza", nombre: "Pizza", precio: 11000 },
@@ -29,6 +32,7 @@ window.CARTA = [
   },
   {
     categoria: "Picadas",
+    cocina: true,
     productos: [
       { id: "papas", nombre: "Papas fritas", precio: 5500 },
       { id: "rabas", nombre: "Rabas", precio: 9500 },
@@ -37,6 +41,7 @@ window.CARTA = [
   },
   {
     categoria: "Postres",
+    cocina: true,
     productos: [
       { id: "flan", nombre: "Flan", precio: 4000 },
       { id: "helado", nombre: "Helado", precio: 4500 },

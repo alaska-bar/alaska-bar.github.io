@@ -28,6 +28,33 @@
       <p class="brand-sub" id="tables-summary"></p>
     </header>
     <main class="tables-grid" id="tables-grid"></main>
+    <div class="caja-wrap">
+      <button class="caja-btn" id="btn-caja">
+        <span>Caja de hoy</span>
+        <strong id="caja-btn-total">$ 0</strong>
+      </button>
+    </div>
+  </section>
+
+  <!-- Pantalla 3: caja del día -->
+  <section id="screen-caja" class="screen" hidden>
+    <header class="topbar">
+      <button class="back" id="btn-caja-back" aria-label="Volver a las mesas">‹</button>
+      <h1>Caja de hoy</h1>
+    </header>
+    <main class="caja">
+      <p class="caja-day" id="caja-day"></p>
+      <div class="caja-total">
+        <span>Cobrado</span>
+        <strong id="caja-total">$ 0</strong>
+        <small id="caja-count"></small>
+      </div>
+      <ul class="caja-methods" id="caja-methods"></ul>
+      <div class="caja-open" id="caja-open" hidden></div>
+      <h2 class="cat-title">Cobros</h2>
+      <ul class="caja-list" id="caja-list"></ul>
+      <p class="caja-note">La caja vuelve a $ 0 sola todos los días a las 7:00.</p>
+    </main>
   </section>
 
   <!-- Pantalla 2: pedido de una mesa -->
@@ -42,6 +69,10 @@
     <main class="products" id="products"></main>
 
     <footer class="bottombar">
+      <button class="btn-comanda" id="btn-comanda" aria-label="Comanda para cocina">
+        <span>Comanda</span>
+        <span class="badge" id="comanda-badge" hidden></span>
+      </button>
       <button class="btn-bill" id="btn-bill">
         <span id="bill-count">Sin productos</span>
         <span class="btn-bill-total" id="bill-total">$ 0</span>
@@ -61,17 +92,31 @@
         <span>Total</span>
         <strong id="sheet-total">$ 0</strong>
       </div>
-      <button class="btn-close-table" id="btn-close-table">Cerrar mesa (cobrada)</button>
+      <button class="btn-close-table" id="btn-close-table">Cobrar y cerrar mesa</button>
     </div>
   </div>
 
-  <!-- Confirmación -->
+  <!-- Comanda para cocina -->
+  <div class="sheet-backdrop" id="comanda" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="comanda-title">
+      <div class="sheet-head">
+        <h2 id="comanda-title">Comanda</h2>
+        <button class="sheet-close" id="btn-comanda-close" aria-label="Cerrar comanda">✕</button>
+      </div>
+      <div id="comanda-body"></div>
+      <button class="btn-sent" id="btn-sent">Pasada a cocina</button>
+    </div>
+  </div>
+
+  <!-- Cobrar: elegir forma de pago -->
   <div class="sheet-backdrop" id="confirm" hidden>
     <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
       <p id="confirm-text"></p>
-      <div class="confirm-actions">
+      <div class="pay-actions">
+        <button class="btn-pay" data-metodo="efectivo">Efectivo</button>
+        <button class="btn-pay" data-metodo="transferencia">Transferencia</button>
+        <button class="btn-pay" data-metodo="tarjeta">Tarjeta</button>
         <button class="btn-secondary" id="btn-confirm-no">Cancelar</button>
-        <button class="btn-danger" id="btn-confirm-yes">Sí, cerrar</button>
       </div>
     </div>
   </div>
@@ -79,6 +124,8 @@
   <script src="js/carta.js"></script>
   <script src="js/firebase-config.js"></script>
   <script>
+    // Con ?prueba en el link: modo práctica, todo queda solo en este teléfono
+    if (/[?&]prueba\b/.test(location.search)) window.FIREBASE_CONFIG = null;
     // Firebase solo se descarga si hay datos de conexión
     if (window.FIREBASE_CONFIG) {
       document.write(
