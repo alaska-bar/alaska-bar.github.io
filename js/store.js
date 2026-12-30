@@ -8,13 +8,15 @@
 //   store.mode                          → "firebase", "local" o "local-fallback"
 //   store.subscribe(fn)                 → fn(mesas) cada vez que cambian las mesas
 //   store.add(mesa, id, delta)          → suma o resta unidades de un producto (+1 / -1)
+//   store.addWithChanges(mesa, id, nota) → pasa 1 unidad de "id" a una línea nueva con cambios
 //   store.markSent(mesa, ids)           → marca esos productos como ya pasados a cocina
 //   store.closeTable(mesa, venta)       → registra la venta y deja la mesa libre
 //   store.subscribeSales(jornada, fn)   → fn(ventas) de esa jornada, en vivo
 //
-// Mesas: { "1": { items: { "pizza": 2 }, cocina: { "pizza": 1 } }, ... }
-//   items  = lo que pidió la mesa
-//   cocina = cuántas unidades de cada plato ya se pasaron a cocina
+// Mesas: { "1": { items: { "pizza": 2 }, cocina: { "pizza": 1 }, notas: {} }, ... }
+//   items  = lo que pidió la mesa. Una línea con cambios tiene id "producto~xxxx"
+//   cocina = cuántas unidades de cada línea ya se pasaron a cocina
+//   notas  = texto de los cambios de cada línea: { "burger-cheese~k3f9": "sin bacon" }
 // Venta: { jornada: "2026-12-29", mesa: "1", metodo: "efectivo", total: 22000,
 //          items: [{ id, nombre, precio, qty }], hora: 1735430000000 }
 
@@ -32,6 +34,17 @@
     });
     return out;
   }
+
+  // Notas solo de las líneas que siguen en el pedido o en cocina
+  function cleanNotes(notas, items, cocina) {
+    const out = {};
+    Object.keys(notas || {}).forEach((id) => {
+      if ((items[id] || cocina[id]) && typeof notas[id] === "string") out[id] = notas[id];
+    });
+    return out;
+  }
+
+  const newLineId = (productId) => productId.split("~")[0] + "~" + Date.now().toString(36);
 
   // ---------- Firebase (compartido) ----------
 
@@ -58,7 +71,7 @@
               const items = clean(d.items);
               const cocina = clean(d.cocina);
               if (Object.keys(items).length || Object.keys(cocina).length) {
-                state[doc.id] = { items, cocina };
+                state[doc.id] = { items, cocina, notas: cleanNotes(d.notas, items, cocina) };
               }
             });
             last = state;
@@ -85,6 +98,26 @@
         }).catch(() => {
           // Sin conexión: se resta igual; se ve como 0 si llegara a quedar negativo
           ref.set({ items: { [productId]: FV.increment(delta) } }, { merge: true });
+        });
+      },
+
+      // Resta 1 de la línea común y crea la línea con cambios, en un solo paso.
+      // Si otro mozo ya sacó esa unidad, no hace nada.
+      addWithChanges(table, productId, nota) {
+        const ref = mesas.doc(table);
+        const lineId = newLineId(productId);
+        const patch = (rest) => ({
+          items: { [productId]: rest, [lineId]: 1 },
+          notas: { [lineId]: nota },
+        });
+        db.runTransaction(async (tx) => {
+          const doc = await tx.get(ref);
+          const qty = (doc.exists && doc.data().items && doc.data().items[productId]) || 0;
+          if (qty < 1) return;
+          tx.set(ref, patch(qty === 1 ? FV.delete() : qty - 1), { merge: true });
+        }).catch(() => {
+          // Sin conexión: se guarda igual y se sincroniza al volver
+          ref.set(patch(FV.increment(-1)), { merge: true });
         });
       },
 
@@ -171,12 +204,14 @@
 
     function update(table, fn) {
       const state = read(KEY, {});
-      const t = state[table] || { items: {}, cocina: {} };
+      const t = state[table] || { items: {}, cocina: {}, notas: {} };
       t.items = t.items || {};
       t.cocina = t.cocina || {};
+      t.notas = t.notas || {};
       fn(t);
       t.items = clean(t.items);
       t.cocina = clean(t.cocina);
+      t.notas = cleanNotes(t.notas, t.items, t.cocina);
       if (Object.keys(t.items).length || Object.keys(t.cocina).length) state[table] = t;
       else delete state[table];
       write(state);
@@ -192,6 +227,16 @@
 
       add(table, productId, delta) {
         update(table, (t) => (t.items[productId] = (t.items[productId] || 0) + delta));
+      },
+
+      addWithChanges(table, productId, nota) {
+        const lineId = newLineId(productId);
+        update(table, (t) => {
+          if (!(t.items[productId] > 0)) return;
+          t.items[productId] -= 1;
+          t.items[lineId] = 1;
+          t.notas[lineId] = nota;
+        });
       },
 
       markSent(table, ids) {

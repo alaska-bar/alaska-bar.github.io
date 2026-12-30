@@ -55,7 +55,6 @@ Si cargar un pedido tarda más que anotarlo en papel, nadie lo va a usar. Por es
 - [ ] Que **no se pierda nada** si se cierra el navegador, se apaga la pantalla o se corta el wifi un momento
 
 ### Quizás después (no ahora)
-- Nota corta por producto ("sin cebolla")
 - Buscador en la carta, si llega a ser larga
 - Que el pedido llegue a cocina o barra
 - Dividir la cuenta
@@ -126,6 +125,7 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 - [x] Modo práctica con `?prueba` en el link (no toca la caja real)
 - [ ] Anular un cobro mal hecho (hoy no se puede: los cobros no se borran)
 - [ ] Pantalla para que cocina vea las comandas (si a los chicos de cocina les sirve)
+- [x] Cambios opcionales en un producto ("sin bacon", "sin hielo"): aviso "✎ Cambios" al agregar y botón en cada línea de la cuenta (2026-12-30).
 - [ ] Descuento o precio especial en la cuenta (ej.: lomito sin varias cosas cobrado más barato). Hoy no se puede: la caja queda con lo de más
 
 ### Fase 3 — Publicación
@@ -184,6 +184,7 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-29 — Bebidas en 3 categorías (Sin alcohol, Cervezas, Tragos), antes de las comidas. "Andes Roja/IPA" va en dos botones con el mismo precio, para saber cuál servir. Los vinos no se cargan hasta tener precio, para no cobrar $ 0.
 - 2026-12-29 — Los archivos `css/` y `js/` llevan `?v=N` en index.html y el número se sube en cada publicación, porque los celulares seguían usando la carta vieja guardada.
 - 2026-12-30 — Mesas por zona en `ZONAS` (carta.js): adentro "Mesa 1…6" (ids `1`–`6`), afuera "Afuera 1/2" (ids `A1`, `A2`, para no chocar con las de adentro). Ese nombre completo se usa en la cuenta, la comanda y la caja.
+- 2026-12-30 — Cambios en un producto: son opcionales (agregar sigue siendo un toque). Cada unidad con cambios es una línea aparte (`id~xxxx` en `items`, texto en `notas`), así "2 Cheese, una sin bacon" queda claro en la cuenta, la comanda y la caja. Opciones de un toque: "Sin …" por ingrediente (salen de `detalle`) o las de la categoría (`cambios`, ej. Tragos: sin hielo). Un cambio ya anotado no se edita: se saca la línea y se carga de nuevo, para que la comanda avise a cocina.
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas

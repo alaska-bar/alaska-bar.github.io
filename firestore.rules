@@ -2,8 +2,9 @@
 // Copiar y pegar en Firebase → Firestore Database → Reglas → Publicar.
 //
 // Qué permiten:
-// - "mesas": leer y escribir; cada mesa solo tiene "items" (lo pedido)
-//   y "cocina" (lo ya pasado a cocina), con cantidades.
+// - "mesas": leer y escribir; cada mesa solo tiene "items" (lo pedido),
+//   "cocina" (lo ya pasado a cocina), con cantidades, y "notas" (los cambios,
+//   como "sin bacon").
 // - "ventas": leer y registrar cobros nuevos. Un cobro registrado
 //   no se puede modificar ni borrar desde la app.
 // - Nada más de la base.
@@ -16,10 +17,11 @@ service cloud.firestore {
     match /mesas/{mesa} {
       allow read: if true;
       allow delete: if true;
-      allow create, update: if request.resource.data.keys().hasOnly(['items', 'cocina'])
+      allow create, update: if request.resource.data.keys().hasOnly(['items', 'cocina', 'notas'])
                             && (!('items' in request.resource.data) || request.resource.data.items is map)
                             && (!('cocina' in request.resource.data) || request.resource.data.cocina is map)
-                            && request.resource.data.size() <= 2;
+                            && (!('notas' in request.resource.data) || request.resource.data.notas is map)
+                            && request.resource.data.size() <= 3;
     }
 
     match /ventas/{venta} {

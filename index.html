@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=3">
+  <link rel="stylesheet" href="css/styles.css?v=4">
 </head>
 <body>
 
@@ -80,6 +80,12 @@
     </footer>
   </section>
 
+  <!-- Aviso después de agregar un producto: atajo a "Cambios" -->
+  <div class="toast" id="toast" role="status" hidden>
+    <span id="toast-text"></span>
+    <button class="toast-btn" id="toast-btn">✎ Cambios</button>
+  </div>
+
   <!-- Cuenta de la mesa (hoja que sube desde abajo) -->
   <div class="sheet-backdrop" id="sheet" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -108,6 +114,23 @@
     </div>
   </div>
 
+  <!-- Cambios en una unidad de un producto (sin bacon, sin hielo...) -->
+  <div class="sheet-backdrop" id="changes" hidden>
+    <form class="sheet" id="changes-form" role="dialog" aria-modal="true" aria-labelledby="changes-title">
+      <div class="sheet-head">
+        <h2 id="changes-title">Cambios</h2>
+      </div>
+      <div class="chips" id="changes-opts"></div>
+      <label class="changes-label" for="changes-text">Otro cambio (opcional)</label>
+      <input class="changes-text" id="changes-text" type="text" maxlength="120"
+             autocomplete="off" placeholder="ej.: sin condimento, bien cocida">
+      <div class="changes-actions">
+        <button class="btn-secondary" type="button" id="btn-changes-cancel">Cancelar</button>
+        <button class="btn-save" type="submit">Guardar cambios</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Cobrar: elegir forma de pago -->
   <div class="sheet-backdrop" id="confirm" hidden>
     <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
@@ -121,8 +144,8 @@
     </div>
   </div>
 
-  <script src="js/carta.js?v=3"></script>
-  <script src="js/firebase-config.js?v=3"></script>
+  <script src="js/carta.js?v=4"></script>
+  <script src="js/firebase-config.js?v=4"></script>
   <script>
     // Con ?prueba en el link: modo práctica, todo queda solo en este teléfono
     if (/[?&]prueba\b/.test(location.search)) window.FIREBASE_CONFIG = null;
@@ -134,7 +157,7 @@
       );
     }
   </script>
-  <script src="js/store.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/store.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

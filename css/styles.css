@@ -540,3 +540,84 @@ button {
 .s-mesa { font-weight: 650; }
 .s-met { flex: 1; color: var(--cream-dim); font-size: 15px; }
 .caja-note { margin: 18px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
+
+/* ---------- Cambios (opcional) ---------- */
+
+.toast {
+  position: fixed;
+  left: 16px; right: 16px;
+  bottom: calc(84px + var(--safe-bottom));
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--cream-dim);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .6);
+  font-weight: 650;
+}
+.toast span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-btn {
+  flex: none;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 800;
+}
+.bill-cambios {
+  justify-self: start;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--cream-dim);
+  font-weight: 700;
+}
+.nota, .c-nota {
+  display: block;
+  margin-top: 2px;
+  color: #f3cf86;
+  font-weight: 700;
+}
+.nota { font-size: 15px; }
+.c-nota { padding-left: 48px; font-size: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+.chip {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--line);
+  font-weight: 650;
+}
+.chip[aria-pressed="true"] {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: var(--ink);
+}
+.changes-label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 15px; }
+.changes-text {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  color: var(--cream);
+  font: inherit;
+  font-size: 17px; /* 16px o más: el iPhone no hace zoom al escribir */
+}
+.changes-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 18px; }
+.btn-save {
+  min-height: 52px;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 800;
+}

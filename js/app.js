@@ -8,12 +8,25 @@
       (p) =>
         (PRODUCTS[p.id] = Object.assign(
           // largo: nombre para la cuenta, la comanda y la caja ("Pizza Alaska")
-          { cocina: !!cat.cocina, largo: cat.prefijo ? cat.prefijo + " " + p.nombre : p.nombre },
+          {
+            cocina: !!cat.cocina,
+            largo: cat.prefijo ? cat.prefijo + " " + p.nombre : p.nombre,
+            cambios: cat.cambios,
+          },
           p
         ))
     )
   );
-  const KITCHEN = Object.keys(PRODUCTS).filter((id) => PRODUCTS[id].cocina);
+
+  // Una línea del pedido es un producto ("burger-cheese") o una unidad con cambios
+  // ("burger-cheese~k3f9", con su nota). Se ordenan como la carta, la común primero.
+  const ORDER = {};
+  Object.keys(PRODUCTS).forEach((id, i) => (ORDER[id] = i));
+  const baseId = (line) => line.split("~")[0];
+  const productOf = (line) => PRODUCTS[baseId(line)];
+  const byCarta = (a, b) =>
+    ORDER[baseId(a)] - ORDER[baseId(b)] ||
+    (a === baseId(a) ? -1 : b === baseId(b) ? 1 : a < b ? -1 : 1);
 
   // Mesas: lista de ids y nombre completo ("Mesa 3", "Afuera 1")
   const MESAS = [];
@@ -62,10 +75,14 @@
     return (state[table] && state[table].cocina) || {};
   }
 
+  function notasOf(table) {
+    return (state[table] && state[table].notas) || {};
+  }
+
   function totalOf(table) {
     const items = itemsOf(table);
     return Object.keys(items).reduce((sum, id) => {
-      const p = PRODUCTS[id];
+      const p = productOf(id);
       return sum + (p ? p.precio * items[id] : 0);
     }, 0);
   }
@@ -79,15 +96,20 @@
   function comandaOf(table) {
     const items = itemsOf(table);
     const sent = cocinaOf(table);
+    const notas = notasOf(table);
     const nuevos = [];
     const cancelar = [];
     const enCocina = [];
-    KITCHEN.forEach((id) => {
+    const lines = Object.keys(Object.assign({}, items, sent))
+      .filter((id) => productOf(id) && productOf(id).cocina)
+      .sort(byCarta);
+    lines.forEach((id) => {
       const q = items[id] || 0;
       const s = sent[id] || 0;
-      if (q > s) nuevos.push({ p: PRODUCTS[id], n: q - s });
-      if (q < s) cancelar.push({ p: PRODUCTS[id], n: s - q });
-      if (Math.min(q, s) > 0) enCocina.push({ p: PRODUCTS[id], n: Math.min(q, s) });
+      const line = (n) => ({ id, p: productOf(id), nota: notas[id], n });
+      if (q > s) nuevos.push(line(q - s));
+      if (q < s) cancelar.push(line(s - q));
+      if (Math.min(q, s) > 0) enCocina.push(line(Math.min(q, s)));
     });
     const pending = nuevos.reduce((a, x) => a + x.n, 0) + cancelar.reduce((a, x) => a + x.n, 0);
     return { nuevos, cancelar, enCocina, pending };
@@ -165,12 +187,13 @@
           `<span class="minus" role="button" aria-label="Quitar uno" hidden>−</span>`;
         b.onclick = (e) => {
           if (e.target.classList.contains("minus")) {
-            store.add(current, p.id, -1);
+            removeOne(p.id);
           } else {
             store.add(current, p.id, +1);
             b.classList.remove("flash");
             void b.offsetWidth; // reinicia la animación
             b.classList.add("flash");
+            showToast(p.id);
           }
         };
         grid.appendChild(b);
@@ -204,8 +227,12 @@
     $("bill-total").textContent = money(total);
     $("bill-count").textContent = count ? `Cuenta (${count})` : "Cuenta";
 
+    const perProduct = {};
+    Object.keys(items).forEach((id) => {
+      perProduct[baseId(id)] = (perProduct[baseId(id)] || 0) + items[id];
+    });
     document.querySelectorAll(".prod").forEach((b) => {
-      const q = items[b.dataset.id] || 0;
+      const q = perProduct[b.dataset.id] || 0;
       b.classList.toggle("has", q > 0);
       b.querySelector(".qty").hidden = !q;
       b.querySelector(".qty").textContent = q;
@@ -229,39 +256,135 @@
     if (!ids.length) {
       list.innerHTML = `<li class="bill-empty">La mesa no tiene productos.</li>`;
     }
-    // Mismo orden que la carta
-    CARTA.forEach((cat) =>
-      cat.productos.forEach((p) => {
-        const q = items[p.id];
-        if (!q) return;
-        const name = PRODUCTS[p.id].largo;
+    const notas = notasOf(current);
+    ids
+      .filter((id) => productOf(id))
+      .sort(byCarta)
+      .forEach((id) => {
+        const q = items[id];
+        const p = productOf(id);
+        const nota = notas[id];
+        const name = p.largo;
         const li = document.createElement("li");
         li.className = "bill-item";
         li.innerHTML =
-          `<span class="line">${name}</span>` +
+          `<span class="line">${name}${nota ? `<span class="nota">${escapeHtml(nota)}</span>` : ""}</span>` +
           `<span class="ctrls">` +
           `<button aria-label="Quitar uno de ${name}">−</button>` +
           `<span class="n">${q}</span>` +
           `<button aria-label="Agregar uno de ${name}">+</button>` +
           `</span>` +
-          `<span class="sub">${q} × ${money(p.precio)} = ${money(q * p.precio)}</span>`;
-        const [minus, plus] = li.querySelectorAll("button");
-        minus.onclick = () => store.add(current, p.id, -1);
-        plus.onclick = () => store.add(current, p.id, +1);
+          `<span class="sub">${q} × ${money(p.precio)} = ${money(q * p.precio)}</span>` +
+          (nota ? "" : `<button class="bill-cambios">✎ Cambios</button>`);
+        const [minus, plus] = li.querySelectorAll(".ctrls button");
+        minus.onclick = () => store.add(current, id, -1);
+        plus.onclick = () => store.add(current, id, +1);
+        if (!nota) li.querySelector(".bill-cambios").onclick = () => openChanges(id);
         list.appendChild(li);
-      })
-    );
+      });
     $("sheet-title").textContent = "Cuenta · " + tableName(current);
     $("sheet-total").textContent = money(totalOf(current));
     $("btn-close-table").disabled = !ids.length;
   }
+
+  // El − de la carta saca primero una unidad común; si no hay, la última con cambios
+  function removeOne(productId) {
+    const items = itemsOf(current);
+    if (items[productId] > 0) return store.add(current, productId, -1);
+    const lines = Object.keys(items).filter((id) => baseId(id) === productId).sort(byCarta);
+    if (lines.length) store.add(current, lines[lines.length - 1], -1);
+  }
+
+  function escapeHtml(text) {
+    const d = document.createElement("div");
+    d.textContent = text;
+    return d.innerHTML;
+  }
+
+  // ---------- Cambios en un producto (opcional) ----------
+
+  // Aviso que aparece unos segundos después de agregar un producto
+  let toastTimer = null;
+  let toastProduct = null;
+  function showToast(productId) {
+    toastProduct = productId;
+    $("toast-text").textContent = "+1 " + PRODUCTS[productId].largo;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  function hideToast() {
+    clearTimeout(toastTimer);
+    $("toast").hidden = true;
+  }
+  $("toast-btn").onclick = () => {
+    hideToast();
+    openChanges(toastProduct);
+  };
+
+  // Opciones con un toque: las de la categoría (ej.: "Sin hielo") o,
+  // en los platos de cocina, "Sin ..." por cada ingrediente de la carta.
+  function changeOptions(p) {
+    if (p.cambios) return p.cambios;
+    if (!p.cocina || !p.detalle) return [];
+    return p.detalle
+      .split(/[,.;]/)
+      .map((s) => s.trim())
+      .filter((s) => s && !/^con fritas$/i.test(s))
+      .map((s) => "Sin " + s.charAt(0).toLowerCase() + s.slice(1));
+  }
+
+  let changesLine = null;
+  function openChanges(lineId) {
+    const p = productOf(lineId);
+    if (!p || !(itemsOf(current)[lineId] > 0)) return;
+    changesLine = lineId;
+    $("changes-title").textContent = "Cambios · " + p.largo;
+    const opts = $("changes-opts");
+    opts.innerHTML = "";
+    changeOptions(p).forEach((label) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = label;
+      b.setAttribute("aria-pressed", "false");
+      b.onclick = () =>
+        b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+      opts.appendChild(b);
+    });
+    opts.hidden = !opts.children.length;
+    $("changes-text").value = "";
+    $("changes").hidden = false;
+  }
+  function closeChanges() {
+    $("changes").hidden = true;
+    $("changes-text").blur();
+  }
+  $("btn-changes-cancel").onclick = closeChanges;
+  $("changes").onclick = (e) => {
+    if (e.target === $("changes")) closeChanges();
+  };
+  $("changes-form").onsubmit = (e) => {
+    e.preventDefault();
+    const picked = [...$("changes-opts").querySelectorAll('[aria-pressed="true"]')].map(
+      (b) => b.textContent.charAt(0).toLowerCase() + b.textContent.slice(1)
+    );
+    const text = $("changes-text").value.trim();
+    const nota = picked.concat(text ? [text] : []).join(", ").slice(0, 200);
+    if (nota && current && itemsOf(current)[changesLine] > 0) {
+      store.addWithChanges(current, changesLine, nota);
+    }
+    closeChanges();
+  };
 
   // ---------- Comanda ----------
 
   function renderComanda() {
     const { nuevos, cancelar, enCocina, pending } = comandaOf(current);
     const line = (x, cls) =>
-      `<li class="${cls}"><span class="c-n">${x.n} ×</span> <span>${x.p.largo}</span></li>`;
+      `<li class="${cls}"><span class="c-n">${x.n} ×</span> <span>${x.p.largo}</span>` +
+      (x.nota ? `<span class="c-nota">${escapeHtml(x.nota)}</span>` : "") +
+      `</li>`;
     let html = "";
     if (nuevos.length) {
       html += `<h3 class="c-title">Pasar a cocina</h3><ul class="c-list">${nuevos
@@ -298,7 +421,7 @@
   };
   $("btn-sent").onclick = () => {
     const { nuevos, cancelar } = comandaOf(current);
-    store.markSent(current, nuevos.concat(cancelar).map((x) => x.p.id));
+    store.markSent(current, nuevos.concat(cancelar).map((x) => x.id));
     $("comanda").hidden = true;
   };
 
@@ -313,19 +436,21 @@
   document.querySelectorAll(".btn-pay").forEach((b) => {
     b.onclick = () => {
       const items = itemsOf(current);
+      const notas = notasOf(current);
       const venta = {
         jornada: jornadaKey(Date.now()),
         metodo: b.dataset.metodo,
         total: totalOf(current),
         hora: Date.now(),
         items: Object.keys(items)
-          .filter((id) => PRODUCTS[id])
-          .map((id) => ({
-            id,
-            nombre: PRODUCTS[id].largo,
-            precio: PRODUCTS[id].precio,
-            qty: items[id],
-          })),
+          .filter((id) => productOf(id))
+          .sort(byCarta)
+          .map((id) =>
+            Object.assign(
+              { id, nombre: productOf(id).largo, precio: productOf(id).precio, qty: items[id] },
+              notas[id] ? { nota: notas[id] } : {}
+            )
+          ),
       };
       store.closeTable(current, venta);
       $("confirm").hidden = true;
@@ -398,6 +523,8 @@
 
   function show(screen) {
     ["screen-tables", "screen-table", "screen-caja"].forEach((id) => ($(id).hidden = id !== screen));
+    hideToast();
+    $("changes").hidden = true;
     window.scrollTo(0, 0);
   }
 

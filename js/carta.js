@@ -4,6 +4,8 @@
 // "cocina: true" en una categoría = sus productos salen en la comanda para cocina.
 // Las categorías sin "cocina" (las bebidas) las sirven los mozos desde la barra.
 // "detalle" = ingredientes según la carta (no se muestra en los botones).
+// "cambios" = opciones de un toque en "✎ Cambios" (si no está, en los platos de cocina
+//             se arman solas desde "detalle": "Sin cheddar", "Sin bacon"...).
 // "prefijo" = se antepone al nombre en la cuenta y la comanda ("Pizza Alaska"),
 //             para no confundir platos con nombres parecidos.
 
@@ -54,6 +56,7 @@ window.CARTA = [
   },
   {
     categoria: "Tragos",
+    cambios: ["Sin hielo", "Poco hielo"],
     productos: [
       { id: "fernet", nombre: "Fernet", precio: 12000, detalle: "fernet Branca, Coca-Cola" },
       { id: "negroni", nombre: "Negroni", precio: 10000, detalle: "gin, Campari, vermouth, naranja" },
