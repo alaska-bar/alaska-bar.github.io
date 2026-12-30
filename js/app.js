@@ -15,6 +15,17 @@
   );
   const KITCHEN = Object.keys(PRODUCTS).filter((id) => PRODUCTS[id].cocina);
 
+  // Mesas: lista de ids y nombre completo ("Mesa 3", "Afuera 1")
+  const MESAS = [];
+  const TABLE_NAMES = {};
+  ZONAS.forEach((zona) =>
+    zona.mesas.forEach((m) => {
+      MESAS.push(m.id);
+      TABLE_NAMES[m.id] = zona.nombre + " " + m.numero;
+    })
+  );
+  const tableName = (id) => TABLE_NAMES[id] || "Mesa " + id;
+
   const money = (n) => "$ " + Math.round(n).toLocaleString("es-AR");
   const METODOS = { efectivo: "Efectivo", transferencia: "Transferencia", tarjeta: "Tarjeta" };
 
@@ -88,24 +99,32 @@
     const grid = $("tables-grid");
     grid.innerHTML = "";
     let busy = 0;
-    MESAS.forEach((m) => {
-      const total = totalOf(m);
-      const has = countOf(m) > 0;
-      if (has) busy++;
-      const pending = comandaOf(m).pending;
-      const b = document.createElement("button");
-      b.className = "table-btn" + (has ? " busy" : "");
-      b.innerHTML =
-        `<span class="label">Mesa</span>` +
-        `<span class="num">${m}</span>` +
-        `<span class="state">${has ? money(total) : "Libre"}</span>` +
-        (pending ? `<span class="table-flag">Comanda sin pasar</span>` : "");
-      b.setAttribute(
-        "aria-label",
-        `Mesa ${m}, ${has ? money(total) : "libre"}${pending ? ", comanda sin pasar" : ""}`
-      );
-      b.onclick = () => openTable(m);
-      grid.appendChild(b);
+    ZONAS.forEach((zona) => {
+      if (zona.titulo) {
+        const t = document.createElement("h2");
+        t.className = "cat-title zone-title";
+        t.textContent = zona.titulo;
+        grid.appendChild(t);
+      }
+      zona.mesas.forEach(({ id: m, numero }) => {
+        const total = totalOf(m);
+        const has = countOf(m) > 0;
+        if (has) busy++;
+        const pending = comandaOf(m).pending;
+        const b = document.createElement("button");
+        b.className = "table-btn" + (has ? " busy" : "");
+        b.innerHTML =
+          `<span class="label">${zona.nombre}</span>` +
+          `<span class="num">${numero}</span>` +
+          `<span class="state">${has ? money(total) : "Libre"}</span>` +
+          (pending ? `<span class="table-flag">Comanda sin pasar</span>` : "");
+        b.setAttribute(
+          "aria-label",
+          `${tableName(m)}, ${has ? money(total) : "libre"}${pending ? ", comanda sin pasar" : ""}`
+        );
+        b.onclick = () => openTable(m);
+        grid.appendChild(b);
+      });
     });
     $("tables-summary").textContent = `${busy} de ${MESAS.length} ocupadas`;
   }
@@ -180,7 +199,7 @@
     const total = totalOf(current);
     const count = countOf(current);
 
-    $("table-title").textContent = "Mesa " + current;
+    $("table-title").textContent = tableName(current);
     $("table-total").textContent = money(total);
     $("bill-total").textContent = money(total);
     $("bill-count").textContent = count ? `Cuenta (${count})` : "Cuenta";
@@ -232,7 +251,7 @@
         list.appendChild(li);
       })
     );
-    $("sheet-title").textContent = "Cuenta · Mesa " + current;
+    $("sheet-title").textContent = "Cuenta · " + tableName(current);
     $("sheet-total").textContent = money(totalOf(current));
     $("btn-close-table").disabled = !ids.length;
   }
@@ -264,7 +283,7 @@
         .map((x) => line(x, "c-done"))
         .join("")}</ul>`;
     }
-    $("comanda-title").textContent = "Comanda · Mesa " + current;
+    $("comanda-title").textContent = "Comanda · " + tableName(current);
     $("comanda-body").innerHTML = html;
     $("btn-sent").hidden = !pending;
   }
@@ -287,7 +306,7 @@
 
   $("btn-close-table").onclick = () => {
     $("confirm-text").innerHTML =
-      `Mesa ${current} · <strong>${money(totalOf(current))}</strong><br>¿Cómo pagó?`;
+      `${tableName(current)} · <strong>${money(totalOf(current))}</strong><br>¿Cómo pagó?`;
     $("confirm").hidden = false;
   };
   $("btn-confirm-no").onclick = () => ($("confirm").hidden = true);
@@ -367,7 +386,7 @@
           .map(
             (v) =>
               `<li><span class="s-time">${hora.format(v.hora || 0)}</span>` +
-              `<span class="s-mesa">Mesa ${v.mesa}</span>` +
+              `<span class="s-mesa">${tableName(v.mesa)}</span>` +
               `<span class="s-met">${METODOS[v.metodo] || v.metodo}</span>` +
               `<strong>${money(v.total || 0)}</strong></li>`
           )

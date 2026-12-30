@@ -7,8 +7,31 @@
 // "prefijo" = se antepone al nombre en la cuenta y la comanda ("Pizza Alaska"),
 //             para no confundir platos con nombres parecidos.
 
-// [PENDIENTE] Confirmar cuántas mesas son y cómo se llaman (ver croquis).
-window.MESAS = ["1", "2", "3", "4", "5"];
+// Mesas por zona. "id" no se cambia una vez en uso; "numero" es lo que se ve.
+// "titulo" = encabezado en la pantalla de mesas (vacío = sin encabezado).
+// "nombre" = cómo se llama la mesa en la cuenta, la comanda y la caja ("Afuera 1").
+window.ZONAS = [
+  {
+    titulo: "",
+    nombre: "Mesa",
+    mesas: [
+      { id: "1", numero: "1" },
+      { id: "2", numero: "2" },
+      { id: "3", numero: "3" },
+      { id: "4", numero: "4" },
+      { id: "5", numero: "5" },
+      { id: "6", numero: "6" },
+    ],
+  },
+  {
+    titulo: "Afuera",
+    nombre: "Afuera",
+    mesas: [
+      { id: "A1", numero: "1" },
+      { id: "A2", numero: "2" },
+    ],
+  },
+];
 
 window.CARTA = [
   // ---------- Bebidas: carta real (foto "Bebidas", 2026-12-29) ----------

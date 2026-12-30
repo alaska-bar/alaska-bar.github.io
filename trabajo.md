@@ -4,7 +4,7 @@
 
 > Documento vivo. El agente lo lee al empezar cada sesión y lo actualiza al terminar cada tarea.
 
-Última actualización: 2026-12-29
+Última actualización: 2026-12-30
 
 ---
 
@@ -34,7 +34,7 @@ Si cargar un pedido tarda más que anotarlo en papel, nadie lo va a usar. Por es
 
 ## 4. Cómo se usa (paso a paso)
 
-1. **Pantalla de mesas**: se ven todas las mesas (1 a 5 por ahora) como botones grandes.
+1. **Pantalla de mesas**: se ven todas las mesas como botones grandes: Mesa 1 a 6 y, abajo, "Afuera" 1 y 2.
    Cada una muestra si está libre u ocupada y el total que lleva.
 2. **Toco una mesa** → se abre su pedido.
    - Arriba: el número de mesa y el **total** siempre visible.
@@ -72,7 +72,7 @@ Si cargar un pedido tarda más que anotarlo en papel, nadie lo va a usar. Por es
 |---|---|---|
 | Forma de las mesas | **Todas rectangulares** (no hay redondas) | Confirmado |
 | Croquis del salón | Pendiente | Las mesas **no tienen número en el local**: el croquis sirve para asignarles un número o nombre y que los mozos sepan cuál es cuál. Opciones: (A) el plano es la pantalla de mesas, (B) grilla + botón "Ver plano", (C) mesas con nombre por ubicación (ej.: "Ventana 1", "Vereda 2"). |
-| Número de mesas | Provisorio: 1 a 5 | Confirmar cuántas son y si tienen nombre (ej.: "Barra 1", "Vereda") |
+| Número de mesas | **8: 6 adentro (Mesa 1 a 6) y 2 afuera (Afuera 1 y 2)** | Confirmado |
 | Carta con precios | **Comidas y bebidas cargadas**. Faltan los precios de los 4 vinos (en la carta están en blanco) | Pasar los precios de los vinos |
 | Categorías de la carta | Entradas, Hamburguesas (salen con fritas), Pizzas (estilo napolitano), Lomitos. Bebidas: Sin alcohol, Cervezas (de litro), Tragos. Vinos: falta el precio | Salen de las fotos de la carta |
 
@@ -117,7 +117,7 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 - [x] Cargar la carta de comidas (16 platos, 2026-12-29)
 - [x] Cargar la carta de bebidas (17 bebidas, 2026-12-29)
 - [ ] Cargar los vinos cuando tengan precio (Cordero con Piel de Lobo, Trumpeter Malbec, Latitud 33 Malbec, Santa Julia Blanco Dulce)
-- [ ] Ajustar mesas reales
+- [x] Ajustar mesas reales: 6 adentro y 2 afuera (2026-12-30)
 
 ### Fase 2.5 — Caja y comanda
 - [x] Cobrar eligiendo forma de pago (efectivo / transferencia / tarjeta)
@@ -183,10 +183,10 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-29 — En la cuenta, la comanda y la caja los platos llevan el nombre completo ("Pizza Alaska", "Hamb. Alaska Chicken", "Lomito Americano") para no confundir nombres parecidos. En los botones va el nombre corto, porque la categoría ya da el contexto.
 - 2026-12-29 — Bebidas en 3 categorías (Sin alcohol, Cervezas, Tragos), antes de las comidas. "Andes Roja/IPA" va en dos botones con el mismo precio, para saber cuál servir. Los vinos no se cargan hasta tener precio, para no cobrar $ 0.
 - 2026-12-29 — Los archivos `css/` y `js/` llevan `?v=N` en index.html y el número se sube en cada publicación, porque los celulares seguían usando la carta vieja guardada.
+- 2026-12-30 — Mesas por zona en `ZONAS` (carta.js): adentro "Mesa 1…6" (ids `1`–`6`), afuera "Afuera 1/2" (ids `A1`, `A2`, para no chocar con las de adentro). Ese nombre completo se usa en la cuenta, la comanda y la caja.
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas
 
-1. ¿Cuántas mesas son en realidad y cómo se llaman?
-2. ¿Los precios llevan decimales?
-3. Como no hay contraseña, cualquiera con el enlace puede tocar las mesas. ¿Alcanza con no compartirlo, o más adelante conviene un código simple del bar?
+1. ¿Los precios llevan decimales?
+2. Como no hay contraseña, cualquiera con el enlace puede tocar las mesas. ¿Alcanza con no compartirlo, o más adelante conviene un código simple del bar?

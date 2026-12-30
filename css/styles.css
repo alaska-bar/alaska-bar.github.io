@@ -112,6 +112,7 @@ button {
   gap: 12px;
   padding: 16px;
 }
+.zone-title { grid-column: 1 / -1; margin: 12px 0 0; }
 .table-btn {
   min-height: 116px;
   border-radius: var(--radius);
