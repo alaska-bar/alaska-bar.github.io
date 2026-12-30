@@ -126,6 +126,7 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 - [x] Modo práctica con `?prueba` en el link (no toca la caja real)
 - [ ] Anular un cobro mal hecho (hoy no se puede: los cobros no se borran)
 - [ ] Pantalla para que cocina vea las comandas (si a los chicos de cocina les sirve)
+- [ ] Descuento o precio especial en la cuenta (ej.: lomito sin varias cosas cobrado más barato). Hoy no se puede: la caja queda con lo de más
 
 ### Fase 3 — Publicación
 - [x] Publicar y conseguir el enlace → https://alaska-bar.github.io (GitHub Pages, rama `main`)
@@ -181,6 +182,7 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-29 — Comanda: cada mesa guarda `cocina` (lo ya pasado). Solo categorías con `cocina: true`; las bebidas no van. Pensado para sumar después una pantalla para cocina.
 - 2026-12-29 — En la cuenta, la comanda y la caja los platos llevan el nombre completo ("Pizza Alaska", "Hamb. Alaska Chicken", "Lomito Americano") para no confundir nombres parecidos. En los botones va el nombre corto, porque la categoría ya da el contexto.
 - 2026-12-29 — Bebidas en 3 categorías (Sin alcohol, Cervezas, Tragos), antes de las comidas. "Andes Roja/IPA" va en dos botones con el mismo precio, para saber cuál servir. Los vinos no se cargan hasta tener precio, para no cobrar $ 0.
+- 2026-12-29 — Los archivos `css/` y `js/` llevan `?v=N` en index.html y el número se sube en cada publicación, porque los celulares seguían usando la carta vieja guardada.
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas

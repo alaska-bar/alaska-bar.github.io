@@ -70,4 +70,5 @@ y abrir http://localhost:8000 (para probar en el teléfono, usar la vista móvil
 - El proyecto se publica con **GitHub Pages** en https://alaska-bar.github.io, desde el repo `alaska-bar/alaska-bar.github.io`, rama `main` (carpeta raíz). Hacer push a `main` = publicar para todos los mozos en 1-2 minutos.
 - El repositorio es público: no subir nada privado. Los datos de `js/firebase-config.js` no son secretos (los protegen las reglas de `firestore.rules`).
 - Mensajes de commit cortos, en español, en imperativo: `Actualiza precios de bebidas`.
+- **Antes de cada publicación, subir el número `?v=N`** de los `css/` y `js/` en `index.html` (los de todos los archivos a la vez). Si no, los teléfonos siguen usando la versión vieja guardada (ej.: precios viejos).
 - No hacer commit ni push salvo que se pida. Antes de publicar, probar el cambio en local en vista celular.
