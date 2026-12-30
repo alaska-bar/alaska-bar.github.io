@@ -12,6 +12,7 @@
             cocina: !!cat.cocina,
             largo: cat.prefijo ? cat.prefijo + " " + p.nombre : p.nombre,
             cambios: cat.cambios,
+            extras: cat.extras || [],
           },
           p
         ))
@@ -24,6 +25,27 @@
   Object.keys(PRODUCTS).forEach((id, i) => (ORDER[id] = i));
   const baseId = (line) => line.split("~")[0];
   const productOf = (line) => PRODUCTS[baseId(line)];
+
+  // Extras de una línea, sacados de su id: "burger-cheese~k3f9~medallon=2" → { medallon: 2 }
+  function extrasOf(line) {
+    const out = {};
+    line
+      .split("~")
+      .slice(2)
+      .forEach((part) => {
+        const [id, n] = part.split("=");
+        if (id && Number(n) > 0) out[id] = Math.floor(Number(n));
+      });
+    return out;
+  }
+
+  // Precio de una unidad de la línea: el del plato más sus extras (enteros)
+  function priceOf(line) {
+    const p = productOf(line);
+    if (!p) return 0;
+    const extras = extrasOf(line);
+    return p.extras.reduce((sum, x) => sum + x.precio * (extras[x.id] || 0), p.precio);
+  }
   const byCarta = (a, b) =>
     ORDER[baseId(a)] - ORDER[baseId(b)] ||
     (a === baseId(a) ? -1 : b === baseId(b) ? 1 : a < b ? -1 : 1);
@@ -82,8 +104,7 @@
   function totalOf(table) {
     const items = itemsOf(table);
     return Object.keys(items).reduce((sum, id) => {
-      const p = productOf(id);
-      return sum + (p ? p.precio * items[id] : 0);
+      return sum + priceOf(id) * items[id];
     }, 0);
   }
 
@@ -274,7 +295,7 @@
           `<span class="n">${q}</span>` +
           `<button aria-label="Agregar uno de ${name}">+</button>` +
           `</span>` +
-          `<span class="sub">${q} × ${money(p.precio)} = ${money(q * p.precio)}</span>` +
+          `<span class="sub">${q} × ${money(priceOf(id))} = ${money(q * priceOf(id))}</span>` +
           (nota ? "" : `<button class="bill-cambios">✎ Cambios</button>`);
         const [minus, plus] = li.querySelectorAll(".ctrls button");
         minus.onclick = () => store.add(current, id, -1);
@@ -353,6 +374,33 @@
       opts.appendChild(b);
     });
     opts.hidden = !opts.children.length;
+
+    // Extras que se cobran aparte (ej.: medallón extra), con − / +
+    const extrasBox = $("changes-extras");
+    extrasBox.innerHTML = "";
+    p.extras.forEach((x) => {
+      const row = document.createElement("div");
+      row.className = "extra-row";
+      row.dataset.id = x.id;
+      row.dataset.n = "0";
+      row.innerHTML =
+        `<span class="extra-name">${x.nombre}<small>+ ${money(x.precio)} c/u</small></span>` +
+        `<span class="ctrls">` +
+        `<button type="button" aria-label="Quitar ${x.nombre}">−</button>` +
+        `<span class="n">0</span>` +
+        `<button type="button" aria-label="Agregar ${x.nombre}">+</button>` +
+        `</span>`;
+      const [minus, plus] = row.querySelectorAll("button");
+      const set = (n) => {
+        row.dataset.n = String(n);
+        row.querySelector(".n").textContent = n;
+      };
+      minus.onclick = () => set(Math.max(0, Number(row.dataset.n) - 1));
+      plus.onclick = () => set(Math.min(9, Number(row.dataset.n) + 1));
+      extrasBox.appendChild(row);
+    });
+    extrasBox.hidden = !p.extras.length;
+
     $("changes-text").value = "";
     $("changes").hidden = false;
   }
@@ -370,9 +418,19 @@
       (b) => b.textContent.charAt(0).toLowerCase() + b.textContent.slice(1)
     );
     const text = $("changes-text").value.trim();
-    const nota = picked.concat(text ? [text] : []).join(", ").slice(0, 200);
+    const p = productOf(changesLine);
+    const extraParts = [];
+    const extraTexts = [];
+    [...$("changes-extras").querySelectorAll(".extra-row")].forEach((row) => {
+      const n = Number(row.dataset.n);
+      const x = p.extras.find((e) => e.id === row.dataset.id);
+      if (!n || !x) return;
+      extraParts.push(x.id + "=" + n);
+      extraTexts.push((x.textos && x.textos[n]) || `+${n} ${x.nombre.toLowerCase()}`);
+    });
+    const nota = extraTexts.concat(picked, text ? [text] : []).join(", ").slice(0, 200);
     if (nota && current && itemsOf(current)[changesLine] > 0) {
-      store.addWithChanges(current, changesLine, nota);
+      store.addWithChanges(current, changesLine, nota, extraParts.join("~"));
     }
     closeChanges();
   };
@@ -447,7 +505,7 @@
           .sort(byCarta)
           .map((id) =>
             Object.assign(
-              { id, nombre: productOf(id).largo, precio: productOf(id).precio, qty: items[id] },
+              { id, nombre: productOf(id).largo, precio: priceOf(id), qty: items[id] },
               notas[id] ? { nota: notas[id] } : {}
             )
           ),

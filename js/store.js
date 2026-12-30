@@ -8,13 +8,15 @@
 //   store.mode                          → "firebase", "local" o "local-fallback"
 //   store.subscribe(fn)                 → fn(mesas) cada vez que cambian las mesas
 //   store.add(mesa, id, delta)          → suma o resta unidades de un producto (+1 / -1)
-//   store.addWithChanges(mesa, id, nota) → pasa 1 unidad de "id" a una línea nueva con cambios
+//   store.addWithChanges(mesa, id, nota, extras) → pasa 1 unidad de "id" a una línea nueva
+//                                       con cambios; "extras" (ej. "medallon=1") va en su id
 //   store.markSent(mesa, ids)           → marca esos productos como ya pasados a cocina
 //   store.closeTable(mesa, venta)       → registra la venta y deja la mesa libre
 //   store.subscribeSales(jornada, fn)   → fn(ventas) de esa jornada, en vivo
 //
 // Mesas: { "1": { items: { "pizza": 2 }, cocina: { "pizza": 1 }, notas: {} }, ... }
-//   items  = lo que pidió la mesa. Una línea con cambios tiene id "producto~xxxx"
+//   items  = lo que pidió la mesa. Una línea con cambios tiene id "producto~xxxx",
+//            o "producto~xxxx~medallon=2" si lleva extras (el precio sale de la carta)
 //   cocina = cuántas unidades de cada línea ya se pasaron a cocina
 //   notas  = texto de los cambios de cada línea: { "burger-cheese~k3f9": "sin bacon" }
 // Venta: { jornada: "2026-12-29", mesa: "1", metodo: "efectivo", total: 22000,
@@ -44,7 +46,8 @@
     return out;
   }
 
-  const newLineId = (productId) => productId.split("~")[0] + "~" + Date.now().toString(36);
+  const newLineId = (productId, extras) =>
+    productId.split("~")[0] + "~" + Date.now().toString(36) + (extras ? "~" + extras : "");
 
   // ---------- Firebase (compartido) ----------
 
@@ -103,9 +106,9 @@
 
       // Resta 1 de la línea común y crea la línea con cambios, en un solo paso.
       // Si otro mozo ya sacó esa unidad, no hace nada.
-      addWithChanges(table, productId, nota) {
+      addWithChanges(table, productId, nota, extras) {
         const ref = mesas.doc(table);
-        const lineId = newLineId(productId);
+        const lineId = newLineId(productId, extras);
         const patch = (rest) => ({
           items: { [productId]: rest, [lineId]: 1 },
           notas: { [lineId]: nota },
@@ -229,8 +232,8 @@
         update(table, (t) => (t.items[productId] = (t.items[productId] || 0) + delta));
       },
 
-      addWithChanges(table, productId, nota) {
-        const lineId = newLineId(productId);
+      addWithChanges(table, productId, nota, extras) {
+        const lineId = newLineId(productId, extras);
         update(table, (t) => {
           if (!(t.items[productId] > 0)) return;
           t.items[productId] -= 1;

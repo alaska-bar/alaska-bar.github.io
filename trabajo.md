@@ -126,6 +126,7 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 - [ ] Anular un cobro mal hecho (hoy no se puede: los cobros no se borran)
 - [ ] Pantalla para que cocina vea las comandas (si a los chicos de cocina les sirve)
 - [x] Cambios opcionales en un producto ("sin bacon", "sin hielo"): aviso "✎ Cambios" al agregar y botón en cada línea de la cuenta (2026-12-30).
+- [x] Medallón extra por hamburguesa (+$ 1.500 c/u: doble / triple), dentro de "✎ Cambios", con su precio en esa línea (2026-12-30)
 - [ ] Descuento o precio especial en la cuenta (ej.: lomito sin varias cosas cobrado más barato). Hoy no se puede: la caja queda con lo de más
 
 ### Fase 3 — Publicación
@@ -185,6 +186,7 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-29 — Los archivos `css/` y `js/` llevan `?v=N` en index.html y el número se sube en cada publicación, porque los celulares seguían usando la carta vieja guardada.
 - 2026-12-30 — Mesas por zona en `ZONAS` (carta.js): adentro "Mesa 1…6" (ids `1`–`6`), afuera "Afuera 1/2" (ids `A1`, `A2`, para no chocar con las de adentro). Ese nombre completo se usa en la cuenta, la comanda y la caja.
 - 2026-12-30 — Cambios en un producto: son opcionales (agregar sigue siendo un toque). Cada unidad con cambios es una línea aparte (`id~xxxx` en `items`, texto en `notas`), así "2 Cheese, una sin bacon" queda claro en la cuenta, la comanda y la caja. Opciones de un toque: "Sin …" por ingrediente (salen de `detalle`) o las de la categoría (`cambios`, ej. Tragos: sin hielo). Un cambio ya anotado no se edita: se saca la línea y se carga de nuevo, para que la comanda avise a cocina.
+- 2026-12-30 — Extras que se cobran (medallón extra, $ 1.500 c/u) van en `extras` de la categoría en carta.js y se eligen en "✎ Cambios". Quedan pegados a esa hamburguesa (línea aparte con su precio), porque a veces cada uno paga lo suyo. La cantidad va en el id de la línea (`~medallon=2`), así no hubo que cambiar las reglas de Firebase, y el precio sale siempre de la carta.
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas

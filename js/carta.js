@@ -6,6 +6,8 @@
 // "detalle" = ingredientes según la carta (no se muestra en los botones).
 // "cambios" = opciones de un toque en "✎ Cambios" (si no está, en los platos de cocina
 //             se arman solas desde "detalle": "Sin cheddar", "Sin bacon"...).
+// "extras" = agregados que se cobran aparte en una unidad (ej.: medallón extra).
+//            "textos" = cómo se anota según la cantidad (1 = doble, 2 = triple).
 // "prefijo" = se antepone al nombre en la cuenta y la comanda ("Pizza Alaska"),
 //             para no confundir platos con nombres parecidos.
 
@@ -89,6 +91,14 @@ window.CARTA = [
     categoria: "Hamburguesas",
     cocina: true,
     prefijo: "Hamb.",
+    extras: [
+      {
+        id: "medallon",
+        nombre: "Medallón extra",
+        precio: 1500,
+        textos: { 1: "Doble (+1 medallón)", 2: "Triple (+2 medallones)" },
+      },
+    ],
     // Todas salen con fritas
     productos: [
       { id: "burger-cheese", nombre: "Cheese", precio: 12000,

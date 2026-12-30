@@ -621,3 +621,25 @@ button {
   color: var(--ink);
   font-weight: 800;
 }
+.extras { margin-top: 14px; }
+.extra-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+}
+.extra-name { font-weight: 700; }
+.extra-name small { display: block; color: var(--muted); font-size: 14px; font-weight: 500; }
+.extra-row .ctrls { display: flex; gap: 8px; align-items: center; }
+.extra-row .ctrls button {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 24px; font-weight: 700;
+}
+.extra-row .n { min-width: 24px; text-align: center; font-weight: 800; font-size: 20px; }
