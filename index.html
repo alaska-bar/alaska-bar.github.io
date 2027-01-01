@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="stylesheet" href="css/styles.css?v=7">
 </head>
 <body>
 
@@ -133,6 +133,17 @@
     </form>
   </div>
 
+  <!-- Reabrir una mesa cobrada por error -->
+  <div class="sheet-backdrop" id="reopen" hidden>
+    <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="reopen-text">
+      <p id="reopen-text"></p>
+      <div class="pay-actions">
+        <div class="pay-actions" id="reopen-tables"></div>
+        <button class="btn-secondary" id="btn-reopen-no">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Cobrar: elegir forma de pago -->
   <div class="sheet-backdrop" id="confirm" hidden>
     <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
@@ -146,8 +157,8 @@
     </div>
   </div>
 
-  <script src="js/carta.js?v=6"></script>
-  <script src="js/firebase-config.js?v=6"></script>
+  <script src="js/carta.js?v=7"></script>
+  <script src="js/firebase-config.js?v=7"></script>
   <script>
     // Con ?prueba en el link: modo práctica, todo queda solo en este teléfono
     if (/[?&]prueba\b/.test(location.search)) window.FIREBASE_CONFIG = null;
@@ -159,7 +170,7 @@
       );
     }
   </script>
-  <script src="js/store.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/store.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

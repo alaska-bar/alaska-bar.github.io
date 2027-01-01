@@ -5,8 +5,9 @@
 // - "mesas": leer y escribir; cada mesa solo tiene "items" (lo pedido),
 //   "cocina" (lo ya pasado a cocina), con cantidades, y "notas" (los cambios,
 //   como "sin bacon").
-// - "ventas": leer y registrar cobros nuevos. Un cobro registrado
-//   no se puede modificar ni borrar desde la app.
+// - "ventas": leer y registrar cobros nuevos. Un cobro registrado no se puede
+//   borrar ni cambiar; lo único permitido es anularlo una vez (al reabrir la mesa),
+//   agregándole "anulada: true".
 // - Nada más de la base.
 // - Cualquiera que tenga el enlace de la app puede usarla (no hay contraseña).
 
@@ -34,7 +35,10 @@ service cloud.firestore {
                     && request.resource.data.total >= 0
                     && request.resource.data.items is list
                     && request.resource.data.items.size() < 200;
-      allow update, delete: if false;
+      allow update: if !('anulada' in resource.data)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['anulada'])
+                    && request.resource.data.anulada == true;
+      allow delete: if false;
     }
   }
 }

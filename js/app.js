@@ -593,18 +593,21 @@
   }
   setInterval(watchJornada, 60 * 1000);
 
+  let openSale = null; // cobro desplegado en la lista
+
   function renderCaja() {
-    const total = sales.reduce((a, v) => a + (v.total || 0), 0);
+    const valid = sales.filter((v) => !v.anulada);
+    const total = valid.reduce((a, v) => a + (v.total || 0), 0);
     $("caja-btn-total").textContent = money(total);
     $("caja-day").textContent = jornada ? "Jornada del " + jornadaLabel(jornada) : "";
     $("caja-total").textContent = money(total);
-    $("caja-count").textContent = sales.length
-      ? `${sales.length} ${sales.length === 1 ? "mesa cobrada" : "mesas cobradas"}`
+    $("caja-count").textContent = valid.length
+      ? `${valid.length} ${valid.length === 1 ? "mesa cobrada" : "mesas cobradas"}`
       : "Todavía no se cobró ninguna mesa";
 
     $("caja-methods").innerHTML = Object.keys(METODOS)
       .map((m) => {
-        const vs = sales.filter((v) => v.metodo === m);
+        const vs = valid.filter((v) => v.metodo === m);
         const t = vs.reduce((a, v) => a + (v.total || 0), 0);
         return (
           `<li><span>${METODOS[m]}</span>` +
@@ -624,18 +627,90 @@
       : "";
 
     const hora = new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-    $("caja-list").innerHTML = sales.length
-      ? sales
-          .map(
-            (v) =>
-              `<li><span class="s-time">${hora.format(v.hora || 0)}</span>` +
-              `<span class="s-mesa">${tableName(v.mesa)}</span>` +
-              `<span class="s-met">${METODOS[v.metodo] || v.metodo}</span>` +
-              `<strong>${money(v.total || 0)}</strong></li>`
-          )
-          .join("")
-      : `<li class="bill-empty">Sin cobros todavía.</li>`;
+    const list = $("caja-list");
+    list.innerHTML = sales.length ? "" : `<li class="bill-empty">Sin cobros todavía.</li>`;
+    sales
+      .slice()
+      .sort((a, b) => (b.hora || 0) - (a.hora || 0))
+      .forEach((v) => {
+        const li = document.createElement("li");
+        li.className = "sale" + (v.anulada ? " anulada" : "");
+        const isOpen = openSale === v.id;
+        li.innerHTML =
+          `<button class="sale-head" aria-expanded="${isOpen}">` +
+          `<span class="s-time">${hora.format(v.hora || 0)}</span>` +
+          `<span class="s-mesa">${tableName(v.mesa)}</span>` +
+          `<span class="s-met">${v.anulada ? "Anulado" : METODOS[v.metodo] || v.metodo}</span>` +
+          `<strong>${money(v.total || 0)}</strong></button>` +
+          (isOpen
+            ? `<div class="sale-detail"><ul>${(v.items || [])
+                .map(
+                  (i) =>
+                    `<li>${i.qty} × ${escapeHtml(i.nombre)}` +
+                    (i.nota ? `<span class="nota">${escapeHtml(i.nota)}</span>` : "") +
+                    `</li>`
+                )
+                .join("")}</ul>` +
+              (v.anulada ? "" : `<button class="btn-reopen">Reabrir mesa</button>`) +
+              `</div>`
+            : "");
+        li.querySelector(".sale-head").onclick = () => {
+          openSale = isOpen ? null : v.id;
+          renderCaja();
+        };
+        const reopen = li.querySelector(".btn-reopen");
+        if (reopen) reopen.onclick = () => askReopen(v);
+        list.appendChild(li);
+      });
   }
+
+  // ---------- Reabrir una mesa cobrada por error ----------
+
+  function pedidoOf(venta) {
+    const pedido = { items: {}, notas: {}, cocina: {} };
+    (venta.items || []).forEach((i) => {
+      if (!i.id || !(i.qty > 0)) return;
+      pedido.items[i.id] = (pedido.items[i.id] || 0) + i.qty;
+      if (i.nota) pedido.notas[i.id] = i.nota;
+      // Lo de cocina ya se había pasado: no se vuelve a pedir
+      if (productOf(i.id) && productOf(i.id).cocina) pedido.cocina[i.id] = pedido.items[i.id];
+    });
+    return pedido;
+  }
+
+  function askReopen(venta) {
+    const busy = countOf(venta.mesa) > 0;
+    const free = MESAS.filter((m) => countOf(m) === 0);
+    const name = tableName(venta.mesa);
+    $("reopen-text").innerHTML = busy
+      ? `${escapeHtml(name)} ya tiene otro pedido abierto.<br>¿En qué mesa libre lo reabro?`
+      : `¿Reabrir ${escapeHtml(name)}?<br><small>Se anula el cobro de ${money(
+          venta.total || 0
+        )} y el pedido vuelve a la mesa.</small>`;
+    const opts = $("reopen-tables");
+    opts.innerHTML = "";
+    (busy ? free : [venta.mesa]).forEach((m) => {
+      const b = document.createElement("button");
+      b.className = "btn-pay";
+      b.textContent = busy ? tableName(m) : "Reabrir";
+      b.onclick = () => doReopen(venta, m);
+      opts.appendChild(b);
+    });
+    if (busy && !free.length) {
+      opts.innerHTML = `<p class="bill-empty">No hay mesas libres ahora.</p>`;
+    }
+    $("reopen").hidden = false;
+  }
+
+  function doReopen(venta, table) {
+    $("reopen").hidden = true;
+    if (countOf(table) > 0) return;
+    store.reopen(venta.id, table, pedidoOf(venta));
+    openSale = null;
+    openTable(table);
+  }
+
+  $("btn-reopen-no").onclick = () => ($("reopen").hidden = true);
 
   // ---------- Navegación ----------
 
@@ -643,6 +718,7 @@
     ["screen-tables", "screen-table", "screen-caja"].forEach((id) => ($(id).hidden = id !== screen));
     hideToast();
     $("changes").hidden = true;
+    $("reopen").hidden = true;
     window.scrollTo(0, 0);
   }
 

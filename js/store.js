@@ -13,6 +13,7 @@
 //   store.markSent(mesa, ids)           → marca esos productos como ya pasados a cocina
 //   store.closeTable(mesa, venta)       → registra la venta y deja la mesa libre
 //   store.subscribeSales(jornada, fn)   → fn(ventas) de esa jornada, en vivo
+//   store.reopen(ventaId, mesa, pedido) → anula un cobro y devuelve el pedido a la mesa
 //
 // Mesas: { "1": { items: { "pizza": 2 }, cocina: { "pizza": 1 }, notas: {} }, ... }
 //   items  = lo que pidió la mesa. Una línea con cambios tiene id "producto~xxxx",
@@ -20,7 +21,8 @@
 //   cocina = cuántas unidades de cada línea ya se pasaron a cocina
 //   notas  = texto de los cambios de cada línea: { "burger-cheese~k3f9": "sin bacon" }
 // Venta: { jornada: "2026-12-29", mesa: "1", metodo: "efectivo", total: 22000,
-//          items: [{ id, nombre, precio, qty }], hora: 1735430000000 }
+//          items: [{ id, nombre, precio, qty, nota }], hora: 1735430000000 }
+//   anulada: true = se reabrió la mesa; no suma en la caja. Es lo único que se puede cambiar.
 
 (function () {
   const cfg = window.FIREBASE_CONFIG;
@@ -164,6 +166,15 @@
           });
       },
 
+      // Un solo paso: la venta queda anulada y la mesa vuelve con su pedido.
+      // Anda sin conexión (se sincroniza al volver).
+      reopen(ventaId, table, pedido) {
+        const batch = db.batch();
+        batch.update(ventas.doc(ventaId), { anulada: true });
+        batch.set(mesas.doc(table), pedido);
+        return batch.commit();
+      },
+
       subscribeSales(jornada, fn) {
         return ventas.where("jornada", "==", jornada).onSnapshot(
           (snap) => fn(snap.docs.map((d) => Object.assign({ id: d.id }, d.data()))),
@@ -253,6 +264,19 @@
         all.push(Object.assign({ id: String(Date.now()) }, venta, { mesa: table }));
         localStorage.setItem(SALES, JSON.stringify(all));
         delete state[table];
+        write(state);
+        emitSales();
+        return Promise.resolve();
+      },
+
+      reopen(ventaId, table, pedido) {
+        const all = read(SALES, []);
+        const v = all.find((x) => x.id === ventaId);
+        if (!v || v.anulada) return Promise.resolve();
+        v.anulada = true;
+        localStorage.setItem(SALES, JSON.stringify(all));
+        const state = read(KEY, {});
+        state[table] = pedido;
         write(state);
         emitSales();
         return Promise.resolve();

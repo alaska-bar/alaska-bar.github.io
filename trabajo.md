@@ -124,7 +124,7 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 - [x] Caja de hoy: total, por forma de pago, lo que falta cobrar y lista de cobros. Se reinicia sola a las 7:00
 - [x] Comanda para cocina: solo la comida (`cocina: true` en carta.js), muestra lo nuevo y lo que hay que cancelar; botón "Pasada a cocina"
 - [x] Modo práctica con `?prueba` en el link (no toca la caja real)
-- [ ] Anular un cobro mal hecho (hoy no se puede: los cobros no se borran)
+- [x] Reabrir una mesa cobrada por error: en la Caja se toca el cobro, se ve el detalle y "Reabrir mesa" anula el cobro y devuelve el pedido (2027-01-01)
 - [ ] Pantalla para que cocina vea las comandas (si a los chicos de cocina les sirve)
 - [x] Cambios opcionales en un producto ("sin bacon", "sin hielo"): aviso "✎ Cambios" al agregar y botón en cada línea de la cuenta (2026-12-30).
 - [x] Medallón extra por hamburguesa (+$ 1.500 c/u: doble / triple), dentro de "✎ Cambios", con su precio en esa línea (2026-12-30)
@@ -180,7 +180,7 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-29 — Publicada en GitHub Pages (repo público `PiluCachus/Alaska-Bar`, README con todos los derechos reservados). Commits con el email privado de GitHub.
 - 2026-12-29 — Link más lindo: se creó la organización de GitHub `alaska-bar` (gratis; `alaskabar` estaba ocupado) y el repo pasó a `alaska-bar/alaska-bar.github.io`. El link viejo `pilucachus.github.io/Alaska-Bar` ya no funciona.
 - 2026-12-29 — La pantalla de mesas va a ser un **plano del salón** (opción A): se toca la mesa donde está. El local es ancho, así que el plano será esquemático (no a escala) y se gira o se divide en zonas para que entre en el celular sin zoom. Se define al tener el croquis.
-- 2026-12-29 — Caja: cada cobro se guarda en la colección `ventas` con su jornada (de 7:00 a 7:00), forma de pago, total y detalle con precios del momento. Reinicio solo automático a las 7:00. La caja la ve cualquiera con el link. Los cobros no se pueden editar ni borrar (reglas).
+- 2026-12-29 — Caja: cada cobro se guarda en la colección `ventas` con su jornada (de 7:00 a 7:00), forma de pago, total y detalle con precios del momento. Reinicio solo automático a las 7:00. La caja la ve cualquiera con el link. Los cobros no se pueden editar ni borrar (reglas); desde 2027-01-01 solo se pueden anular una vez.
 - 2026-12-29 — Comanda: cada mesa guarda `cocina` (lo ya pasado). Solo categorías con `cocina: true`; las bebidas no van. Pensado para sumar después una pantalla para cocina.
 - 2026-12-29 — En la cuenta, la comanda y la caja los platos llevan el nombre completo ("Pizza Alaska", "Hamb. Alaska Chicken", "Lomito Americano") para no confundir nombres parecidos. En los botones va el nombre corto, porque la categoría ya da el contexto.
 - 2026-12-29 — Bebidas en 3 categorías (Sin alcohol, Cervezas, Tragos), antes de las comidas. "Andes Roja/IPA" va en dos botones con el mismo precio, para saber cuál servir. Los vinos no se cargan hasta tener precio, para no cobrar $ 0.
@@ -190,6 +190,7 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-30 — Extras que se cobran (medallón extra, $ 1.500 c/u) van en `extras` de la categoría en carta.js y se eligen en "✎ Cambios". Quedan pegados a esa hamburguesa (línea aparte con su precio), porque a veces cada uno paga lo suyo. La cantidad va en el id de la línea (`~medallon=2`), así no hubo que cambiar las reglas de Firebase, y el precio sale siempre de la carta.
 - 2027-01-01 — `elegir` en un producto (carta.js) = elección obligatoria: la Cheese pide aderezo; los helados, 1 o 2 gustos (se pueden repetir). Al tocar el producto se abre la hoja; tocar la opción guarda y cierra (un toque más). Si se cierra sin elegir, la cuenta y la comanda muestran "⚠ Falta aderezo/gusto" con botón para elegirlo.
 - 2027-01-01 — Los lomitos pasaron a "Sandwiches" (prefijo "Sándwich"); se mantuvieron los ids `lomito-americano` y `lomito-criollo`. Helados van a cocina (salen en la comanda).
+- 2027-01-01 — Reabrir mesa: el cobro no se borra, queda marcado `anulada: true` (lo único que las reglas dejan cambiar, y una sola vez) y se ve tachado en la caja. El pedido vuelve tal cual, con cambios y extras, y lo de cocina queda como ya pasado para no cocinarlo dos veces. Si la mesa ya tiene otro pedido, se elige una mesa libre.
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas

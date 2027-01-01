@@ -411,7 +411,7 @@ button {
 .btn-close-table:disabled { opacity: .35; }
 
 /* Confirmación */
-#confirm { align-items: center; justify-content: center; padding: 24px; }
+#confirm, #reopen { align-items: center; justify-content: center; padding: 24px; }
 .confirm {
   width: 100%;
   max-width: 380px;
@@ -670,3 +670,38 @@ button {
 .btn-save:disabled { opacity: .45; }
 .nota.falta, .c-nota.falta { color: #ff8a73; }
 .bill-cambios.falta { border-color: #d9a441; color: #f3cf86; }
+
+/* ---------- Cobros: detalle y reabrir ---------- */
+
+.caja-list li.sale { display: block; padding: 0; }
+.sale-head {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.sale-head::after { content: "▾"; color: var(--muted); }
+.sale-head[aria-expanded="true"]::after { content: "▴"; }
+.sale.anulada .sale-head { color: var(--muted); }
+.sale.anulada .sale-head strong { text-decoration: line-through; }
+.sale.anulada .s-met { color: #ff8a73; font-weight: 700; }
+.sale-detail { padding: 0 4px 14px; }
+.sale-detail ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.caja-list .sale-detail li { display: block; padding: 6px 0; border: 0; font-size: 16px; }
+.btn-reopen {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1.5px solid #d9a441;
+  color: #f3cf86;
+  font-weight: 800;
+}
+#reopen-text small { display: block; margin-top: 6px; color: var(--muted); font-size: 16px; }
