@@ -8,6 +8,8 @@
 //             se arman solas desde "detalle": "Sin cheddar", "Sin bacon"...).
 // "extras" = agregados que se cobran aparte en una unidad (ej.: medallón extra).
 //            "textos" = cómo se anota según la cantidad (1 = doble, 2 = triple).
+// "elegir" = algo que hay que elegir sí o sí al cargar el producto (aderezo, gusto).
+//            Al tocarlo se abre la hoja para elegir; "cantidad" = cuántas opciones.
 // "prefijo" = se antepone al nombre en la cuenta y la comanda ("Pizza Alaska"),
 //             para no confundir platos con nombres parecidos.
 
@@ -37,12 +39,14 @@ window.ZONAS = [
   },
 ];
 
+const GUSTOS_HELADO = ["Vainilla", "Frutilla", "Chocolate", "Dulce de leche", "Americana"];
+
 window.CARTA = [
-  // ---------- Bebidas: carta real (foto "Bebidas", 2026-12-29) ----------
+  // ---------- Bebidas: carta real (foto nueva, 2027-01-01) ----------
   {
     categoria: "Sin alcohol",
     productos: [
-      { id: "gaseosa", nombre: "Gaseosa 500 ml", precio: 4000 },
+      { id: "gaseosa", nombre: "Gaseosa 500 ml", precio: 4000, detalle: "línea Coca-Cola" },
       { id: "agua", nombre: "Agua 500 ml", precio: 3000 },
       { id: "agua-saborizada", nombre: "Agua saborizada 500 ml", precio: 4000 },
     ],
@@ -50,10 +54,16 @@ window.CARTA = [
   {
     categoria: "Cervezas",
     productos: [
-      { id: "brahma-litro", nombre: "Brahma 1L", precio: 8000 },
-      { id: "stella-litro", nombre: "Stella 1L", precio: 12000 },
-      { id: "andes-roja-litro", nombre: "Andes Roja 1L", precio: 10000 },
-      { id: "andes-ipa-litro", nombre: "Andes IPA 1L", precio: 10000 },
+      { id: "brahma-litro", nombre: "Brahma 1L", precio: 10000 },
+      { id: "stella-litro", nombre: "Stella 1L", precio: 15000 },
+      { id: "artesanal", nombre: "Artesanal", precio: 8000 },
+    ],
+  },
+  {
+    categoria: "Vinos",
+    productos: [
+      { id: "vino-cordero", nombre: "Cordero con Piel de Lobo", precio: 12000 },
+      { id: "vino-santa-julia-dulce", nombre: "Santa Julia Blanco Dulce", precio: 18000 },
     ],
   },
   {
@@ -72,19 +82,19 @@ window.CARTA = [
       { id: "gin-tonic", nombre: "Gin tonic", precio: 12000, detalle: "gin, tónica; limón y menta / frutos rojos / pepino" },
     ],
   },
-  // [PENDIENTE] Vinos: la carta no tiene precio. Cuando estén, sumar la categoría "Vinos"
-  // con Cordero con Piel de Lobo, Trumpeter Malbec, Latitud 33 Malbec y Santa Julia Blanco Dulce.
 
-  // ---------- Comidas: carta real (foto "Carta Comida", 2026-12-29) ----------
+  // ---------- Comidas: carta real (foto nueva, 2027-01-01) ----------
   {
     categoria: "Entradas",
     cocina: true,
     productos: [
       { id: "papas-fritas", nombre: "Papas fritas", precio: 10000 },
-      { id: "papas-cheddar", nombre: "Papas c/ cheddar", precio: 14000 },
-      { id: "nachos", nombre: "Nachos", precio: 8000 },
-      { id: "nachos-guacamole", nombre: "Nachos c/ guacamole", precio: 12000 },
-      { id: "nachos-cheddar-bacon", nombre: "Nachos c/ cheddar, bacon y verdeo", precio: 12000 },
+      { id: "papas-cheddar", nombre: "Papas cheddar", precio: 14000,
+        detalle: "Cheddar, bacon." },
+      { id: "papas-alaska", nombre: "Papas Alaska", precio: 14000,
+        detalle: "Miel picante, parmesano." },
+      { id: "tabla-fritos", nombre: "Tabla de fritos", precio: 25000,
+        detalle: "Aros de cebolla, bastones de muzza, rabas, papas." },
     ],
   },
   {
@@ -95,14 +105,19 @@ window.CARTA = [
       {
         id: "medallon",
         nombre: "Medallón extra",
-        precio: 1500,
+        precio: 2000,
         textos: { 1: "Doble (+1 medallón)", 2: "Triple (+2 medallones)" },
       },
     ],
     // Todas salen con fritas
     productos: [
       { id: "burger-cheese", nombre: "Cheese", precio: 12000,
-        detalle: "Medallón de carne, cheddar, bacon. Con fritas." },
+        detalle: "Medallón de carne, cheddar, bacon. Con fritas.",
+        elegir: {
+          titulo: "aderezo",
+          opciones: ["Ketchup", "Mostaza", "Mayonesa", "Mayonesa de ajo", "Barbacoa"],
+          cantidad: 1,
+        } },
       { id: "burger-dulce-pecado", nombre: "Dulce Pecado", precio: 13000,
         detalle: "Medallón de carne, cheddar, panceta caramelizada con miel y reducción de malbec, pepinillos agridulces. Con fritas." },
       { id: "burger-serrana", nombre: "La Serrana", precio: 14000,
@@ -121,23 +136,40 @@ window.CARTA = [
     productos: [
       { id: "pizza-muzza", nombre: "Muzza", precio: 13000,
         detalle: "Salsa, muzza, orégano, aceitunas." },
-      { id: "pizza-napo", nombre: "Napo", precio: 14000,
+      { id: "pizza-napo", nombre: "Napo", precio: 15000,
         detalle: "Salsa, muzza, tomate, ajo, orégano." },
       { id: "pizza-ruculona", nombre: "La Ruculona", precio: 16000,
         detalle: "Salsa, muzza, jamón cocido, rúcula, parmesano." },
       { id: "pizza-alaska", nombre: "Alaska", precio: 15000,
         detalle: "Salsa, muzza, panceta crocante, miel picante." },
+      { id: "pizza-longaniza", nombre: "Longaniza", precio: 15000,
+        detalle: "Salsa, muzza, longaniza española." },
+      { id: "pizza-fungi", nombre: "Fungi", precio: 16000,
+        detalle: "Salsa, muzza, cebolla morada, roquefort, hongos." },
     ],
   },
   {
-    categoria: "Lomitos",
+    categoria: "Sandwiches",
     cocina: true,
-    prefijo: "Lomito",
+    prefijo: "Sándwich",
     productos: [
-      { id: "lomito-americano", nombre: "Americano", precio: 13500,
+      { id: "lomito-americano", nombre: "Americano", precio: 15000,
         detalle: "Carne, cheddar, bacon, barbacoa, huevo." },
-      { id: "lomito-criollo", nombre: "Criollo", precio: 13500,
+      { id: "lomito-criollo", nombre: "Criollo", precio: 15000,
         detalle: "Carne, jamón, queso, lechuga, tomate, huevo, mayo casera." },
+      { id: "sandwich-milanesa", nombre: "Milanesa", precio: 15000,
+        detalle: "Milanesa de carne, jamón, queso, lechuga, tomate, huevo, mayonesa." },
+    ],
+  },
+  {
+    categoria: "Helados",
+    cocina: true,
+    prefijo: "Helado",
+    productos: [
+      { id: "helado-1", nombre: "1 bocha", precio: 5000,
+        elegir: { titulo: "gusto", opciones: GUSTOS_HELADO, cantidad: 1 } },
+      { id: "helado-2", nombre: "2 bochas", precio: 8000,
+        elegir: { titulo: "gustos", opciones: GUSTOS_HELADO, cantidad: 2 } },
     ],
   },
 ];

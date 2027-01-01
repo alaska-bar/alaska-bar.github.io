@@ -643,3 +643,30 @@ button {
   font-size: 24px; font-weight: 700;
 }
 .extra-row .n { min-width: 24px; text-align: center; font-weight: 800; font-size: 20px; }
+
+/* Elegir aderezo o gusto (obligatorio) */
+.choice { margin-top: 12px; }
+.choice-title { margin: 0 0 8px; font-size: 18px; font-weight: 800; color: #f3cf86; }
+.choice-picked { margin: 0 0 10px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.choice-reset {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--cream-dim);
+  font-weight: 700;
+}
+.choice-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice-btn {
+  min-height: 56px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+}
+.btn-save:disabled { opacity: .45; }
+.nota.falta, .c-nota.falta { color: #ff8a73; }
+.bill-cambios.falta { border-color: #d9a441; color: #f3cf86; }

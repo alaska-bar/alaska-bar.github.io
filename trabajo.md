@@ -4,7 +4,7 @@
 
 > Documento vivo. El agente lo lee al empezar cada sesión y lo actualiza al terminar cada tarea.
 
-Última actualización: 2026-12-30
+Última actualización: 2027-01-01
 
 ---
 
@@ -72,8 +72,8 @@ Si cargar un pedido tarda más que anotarlo en papel, nadie lo va a usar. Por es
 | Forma de las mesas | **Todas rectangulares** (no hay redondas) | Confirmado |
 | Croquis del salón | Pendiente | Las mesas **no tienen número en el local**: el croquis sirve para asignarles un número o nombre y que los mozos sepan cuál es cuál. Opciones: (A) el plano es la pantalla de mesas, (B) grilla + botón "Ver plano", (C) mesas con nombre por ubicación (ej.: "Ventana 1", "Vereda 2"). |
 | Número de mesas | **8: 6 adentro (Mesa 1 a 6) y 2 afuera (Afuera 1 y 2)** | Confirmado |
-| Carta con precios | **Comidas y bebidas cargadas**. Faltan los precios de los 4 vinos (en la carta están en blanco) | Pasar los precios de los vinos |
-| Categorías de la carta | Entradas, Hamburguesas (salen con fritas), Pizzas (estilo napolitano), Lomitos. Bebidas: Sin alcohol, Cervezas (de litro), Tragos. Vinos: falta el precio | Salen de las fotos de la carta |
+| Carta con precios | **Carta nueva cargada completa** (fotos del 2027-01-01), vinos incluidos | Si cambia, pasar la foto nueva |
+| Categorías de la carta | Entradas, Hamburguesas (salen con fritas), Pizzas (estilo napolitano), Sandwiches, Helados. Bebidas: Sin alcohol, Cervezas, Vinos, Tragos | Salen de las fotos de la carta |
 
 La carta se guarda en un archivo aparte (`js/carta.js`), así cambiar un precio es pedirle a Claude "cambiá el precio de X a Y".
 
@@ -115,7 +115,8 @@ _Primero se arma y se prueba en un solo teléfono, sin internet, para ajustar la
 ### Fase 2 — Datos reales
 - [x] Cargar la carta de comidas (16 platos, 2026-12-29)
 - [x] Cargar la carta de bebidas (17 bebidas, 2026-12-29)
-- [ ] Cargar los vinos cuando tengan precio (Cordero con Piel de Lobo, Trumpeter Malbec, Latitud 33 Malbec, Santa Julia Blanco Dulce)
+- [x] Carta nueva (2027-01-01): salen nachos y Andes; entran Papas Alaska, Tabla de fritos, pizzas Longaniza y Fungi, Sandwiches (con Milanesa), Helados, Artesanal y Vinos. Medallón extra a $ 2.000
+- [x] Cheese: elegir aderezo sí o sí; helados: elegir gusto(s) (2027-01-01)
 - [x] Ajustar mesas reales: 6 adentro y 2 afuera (2026-12-30)
 
 ### Fase 2.5 — Caja y comanda
@@ -187,6 +188,8 @@ Ejemplo: "Quiero que las mesas ocupadas se vean en verde, en la pantalla de mesa
 - 2026-12-30 — Mesas por zona en `ZONAS` (carta.js): adentro "Mesa 1…6" (ids `1`–`6`), afuera "Afuera 1/2" (ids `A1`, `A2`, para no chocar con las de adentro). Ese nombre completo se usa en la cuenta, la comanda y la caja.
 - 2026-12-30 — Cambios en un producto: son opcionales (agregar sigue siendo un toque). Cada unidad con cambios es una línea aparte (`id~xxxx` en `items`, texto en `notas`), así "2 Cheese, una sin bacon" queda claro en la cuenta, la comanda y la caja. Opciones de un toque: "Sin …" por ingrediente (salen de `detalle`) o las de la categoría (`cambios`, ej. Tragos: sin hielo). Un cambio ya anotado no se edita: se saca la línea y se carga de nuevo, para que la comanda avise a cocina.
 - 2026-12-30 — Extras que se cobran (medallón extra, $ 1.500 c/u) van en `extras` de la categoría en carta.js y se eligen en "✎ Cambios". Quedan pegados a esa hamburguesa (línea aparte con su precio), porque a veces cada uno paga lo suyo. La cantidad va en el id de la línea (`~medallon=2`), así no hubo que cambiar las reglas de Firebase, y el precio sale siempre de la carta.
+- 2027-01-01 — `elegir` en un producto (carta.js) = elección obligatoria: la Cheese pide aderezo; los helados, 1 o 2 gustos (se pueden repetir). Al tocar el producto se abre la hoja; tocar la opción guarda y cierra (un toque más). Si se cierra sin elegir, la cuenta y la comanda muestran "⚠ Falta aderezo/gusto" con botón para elegirlo.
+- 2027-01-01 — Los lomitos pasaron a "Sandwiches" (prefijo "Sándwich"); se mantuvieron los ids `lomito-americano` y `lomito-criollo`. Helados van a cocina (salen en la comanda).
 - 2026-12-29 — Si se cambia un precio en carta.js, cambia también en las mesas abiertas (se guardan solo cantidades).
 
 ## 11. Preguntas abiertas

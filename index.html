@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=6">
 </head>
 <body>
 
@@ -120,6 +120,7 @@
       <div class="sheet-head">
         <h2 id="changes-title">Cambios</h2>
       </div>
+      <div class="choice" id="changes-choice" hidden></div>
       <div class="extras" id="changes-extras" hidden></div>
       <div class="chips" id="changes-opts"></div>
       <label class="changes-label" for="changes-text">Otro cambio (opcional)</label>
@@ -127,7 +128,7 @@
              autocomplete="off" placeholder="ej.: sin condimento, bien cocida">
       <div class="changes-actions">
         <button class="btn-secondary" type="button" id="btn-changes-cancel">Cancelar</button>
-        <button class="btn-save" type="submit">Guardar cambios</button>
+        <button class="btn-save" type="submit" id="btn-changes-save">Guardar cambios</button>
       </div>
     </form>
   </div>
@@ -145,8 +146,8 @@
     </div>
   </div>
 
-  <script src="js/carta.js?v=5"></script>
-  <script src="js/firebase-config.js?v=5"></script>
+  <script src="js/carta.js?v=6"></script>
+  <script src="js/firebase-config.js?v=6"></script>
   <script>
     // Con ?prueba en el link: modo práctica, todo queda solo en este teléfono
     if (/[?&]prueba\b/.test(location.search)) window.FIREBASE_CONFIG = null;
@@ -158,7 +159,7 @@
       );
     }
   </script>
-  <script src="js/store.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/store.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

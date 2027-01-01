@@ -214,7 +214,9 @@
             b.classList.remove("flash");
             void b.offsetWidth; // reinicia la animación
             b.classList.add("flash");
-            showToast(p.id);
+            // Si hay que elegir algo (aderezo, gusto), se abre la hoja; si no, el aviso
+            if (p.elegir) openChanges(p.id, true);
+            else showToast(p.id);
           }
         };
         grid.appendChild(b);
@@ -289,14 +291,24 @@
         const li = document.createElement("li");
         li.className = "bill-item";
         li.innerHTML =
-          `<span class="line">${name}${nota ? `<span class="nota">${escapeHtml(nota)}</span>` : ""}</span>` +
+          `<span class="line">${name}${
+            nota
+              ? `<span class="nota">${escapeHtml(nota)}</span>`
+              : p.elegir
+              ? `<span class="nota falta">⚠ Falta ${p.elegir.titulo}</span>`
+              : ""
+          }</span>` +
           `<span class="ctrls">` +
           `<button aria-label="Quitar uno de ${name}">−</button>` +
           `<span class="n">${q}</span>` +
           `<button aria-label="Agregar uno de ${name}">+</button>` +
           `</span>` +
           `<span class="sub">${q} × ${money(priceOf(id))} = ${money(q * priceOf(id))}</span>` +
-          (nota ? "" : `<button class="bill-cambios">✎ Cambios</button>`);
+          (nota
+            ? ""
+            : `<button class="bill-cambios${p.elegir ? " falta" : ""}">${
+                p.elegir ? "Elegir " + p.elegir.titulo : "✎ Cambios"
+              }</button>`);
         const [minus, plus] = li.querySelectorAll(".ctrls button");
         minus.onclick = () => store.add(current, id, -1);
         plus.onclick = () => store.add(current, id, +1);
@@ -356,11 +368,15 @@
   }
 
   let changesLine = null;
-  function openChanges(lineId) {
+  let chosen = []; // lo elegido (aderezo, gustos) en la hoja abierta
+
+  // "justAdded": se acaba de sumar y puede que el pedido todavía no se haya actualizado
+  function openChanges(lineId, justAdded) {
     const p = productOf(lineId);
-    if (!p || !(itemsOf(current)[lineId] > 0)) return;
+    if (!p || (!justAdded && !(itemsOf(current)[lineId] > 0))) return;
     changesLine = lineId;
-    $("changes-title").textContent = "Cambios · " + p.largo;
+    $("changes-title").textContent = (p.elegir ? "" : "Cambios · ") + p.largo;
+    renderChoice(p, []);
     const opts = $("changes-opts");
     opts.innerHTML = "";
     changeOptions(p).forEach((label) => {
@@ -404,6 +420,44 @@
     $("changes-text").value = "";
     $("changes").hidden = false;
   }
+
+  // Elegir aderezo o gustos: obligatorio. Al completar la cantidad se guarda solo.
+  function renderChoice(p, list) {
+    chosen = list;
+    const box = $("changes-choice");
+    const e = p.elegir;
+    box.hidden = !e;
+    $("btn-changes-save").disabled = !!e && list.length < e.cantidad;
+    $("btn-changes-save").textContent =
+      e && list.length < e.cantidad ? "Falta elegir " + e.titulo : "Guardar cambios";
+    if (!e) return;
+    const quedan = e.cantidad - list.length;
+    box.innerHTML =
+      `<p class="choice-title">Elegí ${e.cantidad > 1 ? e.cantidad + " " : "el "}${e.titulo}` +
+      (e.cantidad > 1 && list.length ? ` · falta${quedan > 1 ? "n" : ""} ${quedan}` : "") +
+      `</p>` +
+      (list.length
+        ? `<p class="choice-picked">${list.map(escapeHtml).join(" + ")} ` +
+          `<button type="button" class="choice-reset">Borrar</button></p>`
+        : "") +
+      `<div class="choice-opts"></div>`;
+    e.opciones.forEach((label) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "choice-btn";
+      b.textContent = label;
+      b.onclick = () => {
+        const next = list.concat([label]);
+        if (next.length >= e.cantidad) {
+          chosen = next;
+          $("changes-form").requestSubmit();
+        } else renderChoice(p, next);
+      };
+      box.querySelector(".choice-opts").appendChild(b);
+    });
+    const reset = box.querySelector(".choice-reset");
+    if (reset) reset.onclick = () => renderChoice(p, []);
+  }
   function closeChanges() {
     $("changes").hidden = true;
     $("changes-text").blur();
@@ -419,6 +473,8 @@
     );
     const text = $("changes-text").value.trim();
     const p = productOf(changesLine);
+    if (p.elegir && chosen.length < p.elegir.cantidad) return;
+    const choice = p.elegir ? [chosen.join(" + ")] : [];
     const extraParts = [];
     const extraTexts = [];
     [...$("changes-extras").querySelectorAll(".extra-row")].forEach((row) => {
@@ -428,7 +484,7 @@
       extraParts.push(x.id + "=" + n);
       extraTexts.push((x.textos && x.textos[n]) || `+${n} ${x.nombre.toLowerCase()}`);
     });
-    const nota = extraTexts.concat(picked, text ? [text] : []).join(", ").slice(0, 200);
+    const nota = choice.concat(extraTexts, picked, text ? [text] : []).join(", ").slice(0, 200);
     if (nota && current && itemsOf(current)[changesLine] > 0) {
       store.addWithChanges(current, changesLine, nota, extraParts.join("~"));
     }
@@ -441,7 +497,11 @@
     const { nuevos, cancelar, enCocina, pending } = comandaOf(current);
     const line = (x, cls) =>
       `<li class="${cls}"><span class="c-n">${x.n} ×</span> <span>${x.p.largo}</span>` +
-      (x.nota ? `<span class="c-nota">${escapeHtml(x.nota)}</span>` : "") +
+      (x.nota
+        ? `<span class="c-nota">${escapeHtml(x.nota)}</span>`
+        : x.p.elegir
+        ? `<span class="c-nota falta">⚠ Falta ${x.p.elegir.titulo}</span>`
+        : "") +
       `</li>`;
     let html = "";
     if (nuevos.length) {
